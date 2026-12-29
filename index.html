@@ -2494,11 +2494,11 @@
         var tips = [];
         for (var i = 0; i < fillsA.length; i++) {
           var f = fillsA[i];
-          tips.push(nA + "에게 부족한 " + f.el + " 기운을 " + nB + "가 " + f.cb + "자리나 채워 줍니다. " + EL_BALANCE[f.el]);
+          tips.push(nA + "에게 부족한 " + f.el + " 기운을 " + nB + "에게서 " + f.cb + "자리나 채워 받습니다. " + EL_BALANCE[f.el]);
         }
         for (var j = 0; j < fillsB.length; j++) {
           var g = fillsB[j];
-          tips.push(nB + "에게 부족한 " + g.el + " 기운을 " + nA + "가 " + g.ca + "자리나 채워 줍니다. " + EL_BALANCE[g.el]);
+          tips.push(nB + "에게 부족한 " + g.el + " 기운을 " + nA + "에게서 " + g.ca + "자리나 채워 줍니다. " + EL_BALANCE[g.el]);
         }
         if (bothWeak.length) tips.push("두 사람 모두 " + bothWeak.join("·") + " 기운이 적은 편이니, 그 기운을 함께 키워 주면 좋습니다. " + EL_BALANCE[bothWeak[0]]);
         if (bothStrong.length) tips.push("두 사람 모두 " + bothStrong.join("·") + " 기운이 강해 같은 곳에서 열정이 겹치기 쉽습니다. 한 명이 쉬어 가는 여유를 챙겨 주세요.");
