@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>나만의 운세. 타로 - 오늘의 나를 돌아보는 따뜻한 시간</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Korean Gothic Fonts: Noto Sans KR & Pretendard -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              DEFAULT: '#1a2b4c',
+              dark: '#111d36',
+              light: '#29406d',
+              soft: '#eef2f7',
+            },
+            gold: {
+              DEFAULT: '#d4a348',
+              light: '#f0d8a8',
+              soft: '#fbf6eb',
+              dark: '#a87d2e',
+            }
+          },
+          fontFamily: {
+            sans: ['"Pretendard Variable"', 'Pretendard', '"Noto Sans KR"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: "Pretendard Variable", Pretendard, "Noto Sans KR", sans-serif;
+      background-color: #f3f5f8;
+      color: #1a2b4c;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Smooth Card Flip Animation for Tarot */
+    .tarot-perspective {
+      perspective: 1000px;
+    }
+    .tarot-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .tarot-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .tarot-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .tarot-front {
+      transform: rotateY(180deg);
+    }
+
+    /* Subtle hover lift for interactive cards */
+    .tarot-pick-item:not(.is-picked):hover {
+      transform: translateY(-6px);
+      box-shadow: 0 10px 20px -5px rgba(26, 43, 76, 0.2);
+    }
+    .tarot-pick-item.is-picked {
+      opacity: 0.45;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+
+    /* Fade in animation */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-in {
+      animation: fadeInUp 0.4s ease-out forwards;
+    }
+
+    /* Custom Toast Notification */
+    #toast {
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-0 sm:py-6 px-0 sm:px-4">
+
+  <!-- Main Mobile-First Container -->
+  <div class="w-full max-w-[480px] bg-white min-h-screen sm:min-h-[820px] sm:rounded-3xl shadow-xl flex flex-col overflow-hidden border border-gray-100">
+
+    <!-- Top Header -->
+    <header class="bg-navy text-white px-5 pt-6 pb-5 relative">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-gold text-xl" aria-hidden="true">✦</span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              나만의 운세. 타로
+            </h1>
+          </div>
+          <p class="text-navy-soft text-sm sm:text-base font-normal opacity-90">
+            오늘의 나를 돌아보는 따뜻한 시간
+          </p>
+        </div>
+        <!-- Reset / Edit Birth Info Button -->
+        <button
+          id="editBirthBtn"
+          type="button"
+          class="hidden shrink-0 text-xs sm:text-sm font-medium bg-navy-light hover:bg-white/20 text-gold-light border border-gold/40 px-3 py-2 rounded-xl transition cursor-pointer"
+          aria-label="생년월일 변경"
+        >
+          정보 수정
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col px-4 sm:px-6 py-5 space-y-5">
+
+      <!-- SECTION 0: Birth Info Setup -->
+      <section id="birthSetupSection" class="hidden animate-fade-in">
+        <div class="bg-white rounded-2xl border-2 border-navy/10 p-5 sm:p-6 shadow-sm">
+          <div class="text-center mb-6">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-gold-soft text-gold-dark text-2xl mb-3">
+              🌙
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-navy mb-2">
+              반갑습니다
+            </h2>
+            <p class="text-base text-gray-600 leading-relaxed">
+              나만의 주역 사주와 오늘의 이야기를<br />
+              담아드리기 위해 생년월일을 알려주세요.
+            </p>
+          </div>
+
+          <form id="birthForm" class="space-y-5">
+            <!-- 양력 / 음력 Toggle -->
+            <div>
+              <label class="block text-base font-bold text-navy mb-2">달력 기준</label>
+              <div class="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  data-calendar="solar"
+                  class="cal-btn py-3 rounded-xl text-base font-bold border-2 transition cursor-pointer bg-navy text-white border-navy"
+                >
+                  양력
+                </button>
+                <button
+                  type="button"
+                  data-calendar="lunar"
+                  class="cal-btn py-3 rounded-xl text-base font-bold border-2 transition cursor-pointer bg-white text-navy border-gray-200 hover:border-navy/40"
+                >
+                  음력
+                </button>
+              </div>
+            </div>
+
+            <!-- 생년월일 -->
+            <div>
+              <label for="birthDate" class="block text-base font-bold text-navy mb-2">
+                생년월일 <span class="text-gold-dark">*</span>
+              </label>
+              <input
+                type="date"
+                id="birthDate"
+                required
+                min="1920-01-01"
+                max="2026-12-31"
+                class="w-full px-4 py-3.5 text-lg font-medium text-navy bg-navy-soft/40 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-navy transition"
+              />
+            </div>
+
+            <!-- 태어난 시간 -->
+            <div>
+              <label for="birthTime" class="block text-base font-bold text-navy mb-2">
+                태어난 시간 (선택)
+              </label>
+              <select
+                id="birthTime"
+                class="w-full px-4 py-3.5 text-base sm:text-lg font-medium text-navy bg-navy-soft/40 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-navy transition"
+              >
+                <option value="unknown">모름 / 선택 안 함</option>
+                <option value="자시 (23:30~01:29)">자시 (23:30 ~ 01:29)</option>
+                <option value="축시 (01:30~03:29)">축시 (01:30 ~ 03:29)</option>
+                <option value="인시 (03:30~05:29)">인시 (03:30 ~ 05:29)</option>
+                <option value="묘시 (05:30~07:29)">묘시 (05:30 ~ 07:29)</option>
+                <option value="진시 (07:30~09:29)">진시 (07:30 ~ 09:29)</option>
+                <option value="사시 (09:30~11:29)">사시 (09:30 ~ 11:29)</option>
+                <option value="오시 (11:30~13:29)">오시 (11:30 ~ 13:29)</option>
+                <option value="미시 (13:30~15:29)">미시 (13:30 ~ 15:29)</option>
+                <option value="신시 (15:30~17:29)">신시 (15:30 ~ 17:29)</option>
+                <option value="유시 (17:30~19:29)">유시 (17:30 ~ 19:29)</option>
+                <option value="술시 (19:30~21:29)">술시 (19:30 ~ 21:29)</option>
+                <option value="해시 (21:30~23:29)">해시 (21:30 ~ 23:29)</option>
+              </select>
+            </div>
+
+            <!-- 성별 -->
+            <div>
+              <label class="block text-base font-bold text-navy mb-2">성별 (선택)</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  data-gender="none"
+                  class="gender-btn py-3 rounded-xl text-sm sm:text-base font-bold border-2 transition cursor-pointer bg-navy text-white border-navy"
+                >
+                  선택 안 함
+                </button>
+                <button
+                  type="button"
+                  data-gender="female"
+                  class="gender-btn py-3 rounded-xl text-sm sm:text-base font-bold border-2 transition cursor-pointer bg-white text-navy border-gray-200 hover:border-navy/40"
+                >
+                  여성
+                </button>
+                <button
+                  type="button"
+                  data-gender="male"
+                  class="gender-btn py-3 rounded-xl text-sm sm:text-base font-bold border-2 transition cursor-pointer bg-white text-navy border-gray-200 hover:border-navy/40"
+                >
+                  남성
+                </button>
+              </div>
+            </div>
+
+            <p class="text-sm text-gray-500 text-center pt-1">
+              입력하신 정보는 이 기기(브라우저)에만 안전하게 저장됩니다.
+            </p>
+
+            <button
+              type="submit"
+              class="w-full py-4 rounded-2xl bg-navy hover:bg-navy-light text-white text-lg font-bold shadow-md transition cursor-pointer flex items-center justify-center gap-2"
+            >
+              <span>저장하고 운세 보기</span>
+              <span class="text-gold-light">→</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- MAIN APP WRAPPER (Tabs + Views) -->
+      <div id="mainAppSection" class="hidden flex-1 flex flex-col space-y-5">
+
+        <!-- 3 Clear Large Navigation Tabs -->
+        <nav class="grid grid-cols-3 gap-2" aria-label="주요 메뉴">
+          <button
+            type="button"
+            data-tab="iching"
+            class="tab-btn flex flex-col items-center justify-center py-3 px-2 rounded-2xl border-2 text-center transition cursor-pointer bg-navy text-white border-navy shadow-sm"
+          >
+            <span class="text-xs font-semibold text-gold-light mb-0.5">① 주역 사주</span>
+            <span class="text-sm sm:text-base font-bold leading-tight">오늘의 운세</span>
+          </button>
+          <button
+            type="button"
+            data-tab="tarot"
+            class="tab-btn flex flex-col items-center justify-center py-3 px-2 rounded-2xl border-2 text-center transition cursor-pointer bg-white text-navy border-gray-200 hover:border-navy/40"
+          >
+            <span class="text-xs font-semibold text-gold-dark mb-0.5">② 마음의 거울</span>
+            <span class="text-sm sm:text-base font-bold leading-tight">타로 3장</span>
+          </button>
+          <button
+            type="button"
+            data-tab="combined"
+            class="tab-btn flex flex-col items-center justify-center py-3 px-2 rounded-2xl border-2 text-center transition cursor-pointer bg-white text-navy border-gray-200 hover:border-navy/40"
+          >
+            <span class="text-xs font-semibold text-gold-dark mb-0.5">③ 통합 편지</span>
+            <span class="text-sm sm:text-base font-bold leading-tight">종합 풀이</span>
+          </button>
+        </nav>
+
+        <!-- TAB 1: 오늘의 주역 사주 -->
+        <section id="tab-iching" class="tab-panel space-y-4 animate-fade-in">
+          <!-- Date & User Summary Bar -->
+          <div class="bg-navy-soft rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base">
+            <span id="todayDateLabel" class="font-bold text-navy"></span>
+            <span id="userSummaryBadge" class="text-navy/80 font-medium"></span>
+          </div>
+
+          <!-- Hexagram Prominent Card -->
+          <div class="bg-white rounded-2xl border-2 border-gold/50 shadow-sm overflow-hidden">
+            <div class="bg-navy text-white px-5 py-6 text-center relative">
+              <div class="text-xs sm:text-sm font-semibold text-gold-light tracking-widest mb-2">
+                오늘 나를 돕는 주역(周易) 64괘
+              </div>
+              <div id="hexagramSymbol" class="text-6xl sm:text-7xl leading-none text-gold my-2 select-none">䷊</div>
+              <h2 id="hexagramTitle" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">
+                지천태 (地天泰)
+              </h2>
+              <p id="hexagramSub" class="text-sm sm:text-base text-navy-soft mt-1.5 font-medium">
+                하늘과 땅이 만나 조화를 이루는 평안한 날
+              </p>
+            </div>
+
+            <div class="p-5 space-y-5">
+              <!-- Five Elements Summary -->
+              <div class="bg-gold-soft rounded-xl p-4 border border-gold/30">
+                <div class="flex items-center gap-2 mb-1.5">
+                  <span class="text-gold-dark font-bold text-base">☯ 오늘의 오행(五行) 기운</span>
+                </div>
+                <p id="hexagramElementText" class="text-base text-navy leading-relaxed font-medium"></p>
+              </div>
+
+              <!-- Core Reflective Message -->
+              <div>
+                <h3 class="text-lg font-bold text-navy mb-2 flex items-center gap-2">
+                  <span class="text-gold-dark">✦</span> 오늘의 따뜻한 풀이
+                </h3>
+                <p id="hexagramMessage" class="text-base sm:text-lg text-gray-800 leading-8"></p>
+              </div>
+
+              <!-- One Actionable Advice -->
+              <div class="bg-navy-soft/80 rounded-xl p-4 border-l-4 border-navy">
+                <div class="text-sm font-bold text-navy mb-1">오늘 해보면 좋은 작은 일</div>
+                <p id="hexagramAdvice" class="text-base font-semibold text-navy leading-relaxed"></p>
+              </div>
+
+              <!-- Today's Extra Reflection Button -->
+              <div class="pt-1">
+                <button
+                  id="deepIchingBtn"
+                  type="button"
+                  class="w-full py-3.5 px-4 rounded-xl bg-white hover:bg-gold-soft text-navy border-2 border-gold font-bold text-base transition cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <span>✨ 오늘의 마음 한마디 더 보기</span>
+                </button>
+                <div id="deepIchingResult" class="hidden mt-4 p-4 bg-gold-soft/70 border border-gold/40 rounded-xl text-base text-navy leading-8 animate-fade-in"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: 마음으로 뽑는 타로 (3-Card Tarot) -->
+        <section id="tab-tarot" class="tab-panel hidden space-y-4 animate-fade-in">
+          <!-- Calming Prompt & Optional Question -->
+          <div class="bg-navy-soft/70 rounded-2xl p-5 border border-navy/10 space-y-3">
+            <h2 class="text-lg sm:text-xl font-bold text-navy">
+              마음으로 뽑는 타로 3장
+            </h2>
+            <p class="text-base text-gray-700 leading-relaxed">
+              지금 가장 마음이 쓰이는 일이나 오늘의 나에게 묻고 싶은 질문을 조용히 떠올려 보세요.
+            </p>
+            <input
+              type="text"
+              id="tarotQuestionInput"
+              placeholder="예: 요즘 고민되는 관계가 어떻게 흘러갈까요? (선택 입력)"
+              class="w-full px-4 py-3 text-base bg-white border-2 border-gray-200 rounded-xl focus:outline-none focus:border-navy transition"
+            />
+          </div>
+
+          <!-- Status Indicator -->
+          <div class="flex items-center justify-between px-1">
+            <div class="text-base font-bold text-navy">
+              선택한 카드: <span id="pickedCountText" class="text-gold-dark text-lg">0</span> / 3장
+            </div>
+            <button
+              id="reshuffleBtn"
+              type="button"
+              class="text-sm font-bold text-navy bg-navy-soft hover:bg-navy hover:text-white px-3.5 py-2 rounded-xl transition cursor-pointer"
+            >
+              🔄 다시 뽑기
+            </button>
+          </div>
+
+          <!-- Spread of Face-Down Cards (10 cards) -->
+          <div id="tarotDeckGrid" class="grid grid-cols-5 gap-2 sm:gap-3 py-1">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Selected 3 Slots Preview (Past - Present - Future) -->
+          <div class="grid grid-cols-3 gap-2 sm:gap-3 pt-2">
+            <!-- Past Slot -->
+            <div class="flex flex-col items-center">
+              <span class="text-sm font-bold text-navy mb-2">과거 (지나온 길)</span>
+              <div id="slot-0" class="w-full aspect-[2/3] rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center text-gray-400 text-sm font-medium tarot-perspective">
+                1번째 카드
+              </div>
+            </div>
+            <!-- Present Slot -->
+            <div class="flex flex-col items-center">
+              <span class="text-sm font-bold text-navy mb-2">현재 (지금의 나)</span>
+              <div id="slot-1" class="w-full aspect-[2/3] rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center text-gray-400 text-sm font-medium tarot-perspective">
+                2번째 카드
+              </div>
+            </div>
+            <!-- Future Slot -->
+            <div class="flex flex-col items-center">
+              <span class="text-sm font-bold text-navy mb-2">미래 (다가올 흐름)</span>
+              <div id="slot-2" class="w-full aspect-[2/3] rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center text-gray-400 text-sm font-medium tarot-perspective">
+                3번째 카드
+              </div>
+            </div>
+          </div>
+
+          <!-- Interpretations Area -->
+          <div id="tarotResultsContainer" class="space-y-4 pt-3"></div>
+        </section>
+
+        <!-- TAB 3: 나만의 통합 풀이 (Combined Reading) -->
+        <section id="tab-combined" class="tab-panel hidden space-y-4 animate-fade-in">
+          <!-- Shown if user hasn't picked 3 Tarot cards yet -->
+          <div id="combinedEmptyState" class="bg-white rounded-2xl border-2 border-dashed border-navy/25 p-8 text-center space-y-4">
+            <div class="text-5xl">🎴</div>
+            <h2 class="text-xl sm:text-2xl font-bold text-navy">
+              아직 타로 카드를 뽑지 않으셨어요
+            </h2>
+            <p class="text-base text-gray-600 leading-relaxed">
+              오늘의 주역 사주와 마음으로 뽑은 타로 3장을 엮어<br />
+              오직 나만을 위한 따뜻한 편지를 써 드립니다.
+            </p>
+            <button
+              id="goToTarotBtn"
+              type="button"
+              class="inline-flex items-center justify-center px-6 py-3.5 rounded-2xl bg-navy hover:bg-navy-light text-white text-base sm:text-lg font-bold shadow-sm transition cursor-pointer"
+            >
+              ② 타로 3장 뽑으러 가기 →
+            </button>
+          </div>
+
+          <!-- Shown when both I Ching and 3 Tarot cards are ready -->
+          <div id="combinedContentState" class="hidden space-y-4">
+            <!-- Summary Badges -->
+            <div class="bg-navy-soft rounded-2xl p-4 space-y-3 border border-navy/10">
+              <div class="flex items-center justify-between">
+                <div class="text-sm font-bold text-navy">오늘의 조합</div>
+                <span id="combHexBadge" class="bg-navy text-gold-light text-xs font-bold px-3 py-1 rounded-lg"></span>
+              </div>
+              <!-- Mini thumbnails of the 3 real Rider-Waite-Smith cards -->
+              <div id="combTarotThumbnails" class="grid grid-cols-3 gap-2"></div>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span id="combTarotBadges" class="bg-white text-navy border border-gold/60 px-3 py-1.5 rounded-lg w-full text-center"></span>
+              </div>
+            </div>
+
+            <!-- Letter Card -->
+            <div class="bg-white rounded-2xl border-2 border-gold/50 shadow-sm p-5 sm:p-6 space-y-5">
+              <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <h2 class="text-xl sm:text-2xl font-extrabold text-navy">
+                  오늘의 나에게 보내는 편지
+                </h2>
+                <span class="text-gold text-2xl">✉</span>
+              </div>
+
+              <!-- Letter Body -->
+              <div id="combinedLetterText" class="text-base sm:text-lg text-gray-800 leading-8 whitespace-pre-line"></div>
+
+              <!-- Daily Small Action Highlight Box -->
+              <div class="bg-gold-soft rounded-2xl p-5 border-2 border-gold/40">
+                <div class="text-sm font-bold text-gold-dark mb-1.5">
+                  🌿 오늘의 작은 실천 1가지
+                </div>
+                <p id="combinedActionText" class="text-base sm:text-lg font-bold text-navy leading-relaxed"></p>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <button
+                  id="copyResultBtn"
+                  type="button"
+                  class="py-3.5 px-4 rounded-xl bg-navy hover:bg-navy-light text-white font-bold text-base transition cursor-pointer flex items-center justify-center gap-2"
+                >
+                  📋 결과 복사하기
+                </button>
+                <button
+                  id="regenerateCombinedBtn"
+                  type="button"
+                  class="py-3.5 px-4 rounded-xl bg-white hover:bg-navy-soft text-navy border-2 border-navy/20 font-bold text-base transition cursor-pointer flex items-center justify-center gap-2"
+                >
+                  ✨ 편지 다시 받기
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-50 border-t border-gray-100 px-5 py-4 text-center text-xs sm:text-sm text-gray-500">
+      나만의 운세. 타로 — 마음을 돌보는 따뜻한 기록<br />
+      운세와 타로는 나를 돌아보는 참고 자료로 가볍게 즐겨주세요.
+    </footer>
+  </div>
+
+  <!-- Toast Message Box (Never use alert) -->
+  <div
+    id="toast"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-navy text-white px-5 py-3 rounded-2xl shadow-xl text-sm sm:text-base font-bold opacity-0 pointer-events-none translate-y-4 z-50 border border-gold/40"
+  >
+    복사되었습니다!
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA: Curated I Ching (주역) Hexagrams & 22 Major Arcana Tarot Cards
+    // =========================================================================
+
+    const HEXAGRAMS = [
+      {
+        name: "중천건", hanja: "重天乾", symbol: "䷀",
+        sub: "스스로 빛을 내며 나아가는 든든한 기운",
+        element: "양(陽)과 금(金)의 기운이 고르게 모여 추진력과 결단력이 돋보이는 날입니다.",
+        message: "그동안 마음속에 품고 있던 작은 계획이 있다면 이제 조용히 첫걸음을 내디뎌 보셔도 좋겠습니다. 다만 너무 서두르기보다 스스로를 믿고 차분하게 호흡을 고를 때 가장 좋은 결과가 따라옵니다. 당신이 걸어온 세월만큼의 지혜가 오늘의 길잡이가 되어줄 것입니다.",
+        advice: "미뤄두었던 작은 일 하나를 오늘 오전 중으로 가볍게 시작해 보세요.",
+        deep: "오늘의 기운은 하늘처럼 힘차게 솟아오르지만, 그 힘은 서두름이 아니라 꾸준함에서 나옵니다. 그동안 쌓아 온 경험과 배움이 오늘 당신의 가장 든든한 무기가 되어줄 것입니다. 누군가와 비교하지 말고 어제의 나보다 한 걸음만 앞서 보세요. 말은 부드럽게, 일은 단단하게 하면 주변의 신뢰도 함께 자랍니다. 저녁에는 오늘 해낸 작은 일 하나를 스스로에게 칭찬해 주세요."
+      },
+      {
+        name: "중지곤", hanja: "重地坤", symbol: "䷁",
+        sub: "넓은 대지처럼 포근하게 품어주는 날",
+        element: "음(陰)과 토(土)의 기운이 강해 마음이 안정되고 주변을 살피는 힘이 커집니다.",
+        message: "오늘은 무언가를 억지로 이끌어가려 하기보다, 흐르는 시간을 부드럽게 받아들이는 편이 훨씬 편안합니다. 내 주변 사람들의 이야기를 조금 더 귀 기울여 들어주면, 뜻밖의 따뜻한 위로와 신뢰가 돌아오는 하루가 될 것입니다.",
+        advice: "가까운 가족이나 친구에게 '오늘 하루 어땠어요?' 하고 먼저 안부를 건네 보세요.",
+        deep: "오늘은 넓은 땅이 만물을 품듯, 내 주변을 천천히 둘러보는 마음이 큰 힘이 됩니다. 바쁜 일정 속에서도 잠깐 숨을 고르고 지금 내 곁에 있는 사람들의 얼굴을 떠올려 보세요. 서두르지 않아도 일은 제때에 흘러갈 것이고, 부드러운 말 한마디가 오래도록 마음에 남는 날입니다. 오늘은 나를 위해 따뜻한 밥 한 끼를 챙겨 드셔도 좋겠습니다. 내 마음이 편안할 때 주변도 함께 편안해집니다."
+      },
+      {
+        name: "지천태", hanja: "地天泰", symbol: "䷊",
+        sub: "하늘과 땅이 만나 조화를 이루는 평안한 날",
+        element: "토(土)와 금(金)의 기운이 막힘없이 소통하며 마음의 균형이 잘 맞는 날입니다.",
+        message: "오래도록 어긋나 있던 마음이나 상황이 자연스럽게 풀리기 시작하는 기분 좋은 흐름입니다. 큰 욕심을 부리지 않고 지금 내 곁에 있는 것들에 감사할 때 평안이 더욱 깊어집니다. 오늘은 어깨에 힘을 빼고 온화한 미소로 하루를 채워보시면 좋겠습니다.",
+        advice: "따뜻한 차 한 잔을 마시며 요즘 내 마음을 기쁘게 하는 일 3가지를 떠올려 보세요.",
+        deep: "오늘은 하늘과 땅이 서로 통하듯, 막혀 있던 마음과 상황이 조금씩 풀리는 흐름입니다. 굳이 애써 설명하지 않아도 마음이 통하는 사람이 곁에 있으니, 그 따뜻함을 조용히 누려 보세요. 큰 결정보다 작은 감사가 오늘의 행운을 키워 줍니다. 미뤄 두었던 연락 한 통, 고맙다는 말 한마디가 오늘 하루를 더 넉넉하게 만들어 줄 것입니다. 어깨에 힘을 빼고 지금 이 순간의 평안을 온전히 누려 보세요."
+      }
+    ];
+
+    // 22 Major Arcana Cards (1909 Rider-Waite-Smith Public Domain - Wikimedia Commons)
+    const TAROT_CARDS = [
+      { num: 0, roman: "0", name: "바보", en: "The Fool", icon: "🎒", img: "https://upload.wikimedia.org/wikipedia/commons/9/90/RWS_Tarot_00_Fool.jpg", upright: "새로운 시작, 순수한 마음, 가벼운 발걸음으로 떠나는 설레는 여정", reversed: "조급한 결정, 잠시 멈춰 주변을 살필 필요, 준비가 조금 더 필요한 시간", advice: "두려움보다 설렘을 따라가되, 발밑의 작은 돌부리만 한 번 더 살펴보세요." },
+      { num: 1, roman: "I", name: "마법사", en: "The Magician", icon: "🪄", img: "https://upload.wikimedia.org/wikipedia/commons/d/de/RWS_Tarot_01_Magician.jpg", upright: "충분한 능력, 원하는 바를 이루어낼 지혜와 실행력이 갖추어진 상태", reversed: "집중력 분산, 아직 마음을 정하지 못해 망설이는 기운", advice: "이미 당신 손안에 필요한 모든 도구가 있습니다. 자신감을 가져보세요." },
+      { num: 2, roman: "II", name: "여사제", en: "The High Priestess", icon: "🌙", img: "https://upload.wikimedia.org/wikipedia/commons/8/88/RWS_Tarot_02_High_Priestess.jpg", upright: "깊은 직관, 말하지 않아도 느껴지는 마음의 소리와 차분한 지혜", reversed: "생각이 너무 많아 직관이 흐려짐, 내면의 휴식이 필요한 때", advice: "밖에서 답을 찾기보다 조용한 시간 속에 내 마음의 목소리를 들어보세요." },
+      { num: 3, roman: "III", name: "여황제", en: "The Empress", icon: "🌾", img: "https://upload.wikimedia.org/wikipedia/commons/d/d2/RWS_Tarot_03_Empress.jpg", upright: "풍요로움, 따뜻한 돌봄과 사랑이 넘치며 결실을 맺는 시기", reversed: "나 자신을 돌보는 일에 소홀함, 과한 걱정으로 인한 피로감", advice: "다른 사람을 챙긴 만큼 오늘은 당신 자신을 가장 먼저 아껴주세요." },
+      { num: 4, roman: "IV", name: "황제", en: "The Emperor", icon: "👑", img: "https://upload.wikimedia.org/wikipedia/commons/c/c3/RWS_Tarot_04_Emperor.jpg", upright: "든든한 기반, 흔들리지 않는 원칙과 안정적인 질서를 세우는 힘", reversed: "너무 완고한 고집, 스스로에게 과한 부담을 지우고 있는 상태", advice: "원칙을 지키되, 내 마음을 옥죄는 지나친 완벽주의는 조금 내려놓아 보세요." },
+      { num: 5, roman: "V", name: "교황", en: "The Hierophant", icon: "🕊️", img: "https://upload.wikimedia.org/wikipedia/commons/8/8d/RWS_Tarot_05_Hierophant.jpg", upright: "신뢰할 수 있는 조언, 따뜻한 배움과 오래된 지혜에서 오는 안도감", reversed: "기존의 틀에서 벗어나 나만의 방식을 찾고 싶은 마음", advice: "믿음직한 사람의 조언이나 좋은 책 한 구절이 큰 힘이 되어줄 것입니다." },
+      { num: 6, roman: "VI", name: "연인", en: "The Lovers", icon: "💞", img: "https://upload.wikimedia.org/wikipedia/commons/d/db/RWS_Tarot_06_Lovers.jpg", upright: "조화로운 만남, 마음이 통하는 선택과 따뜻한 관계의 발전", reversed: "마음의 갈등, 결정 앞에서 망설이며 균형을 잃은 상태", advice: "타인의 시선보다 내 마음이 진짜로 편안해지는 쪽을 선택해 보세요." },
+      { num: 7, roman: "VII", name: "전차", en: "The Chariot", icon: "🛞", img: "https://upload.wikimedia.org/wikipedia/commons/9/9b/RWS_Tarot_07_Chariot.jpg", upright: "강한 추진력, 어려움을 이겨내고 목표를 향해 힘차게 나아가는 흐름", reversed: "속도 조절의 필요, 방향을 잠시 점검하고 숨을 골라야 할 때", advice: "빨리 가는 것보다 바른 방향으로 꾸준히 가는 것이 훨씬 중요합니다." },
+      { num: 8, roman: "VIII", name: "힘", en: "Strength", icon: "🦁", img: "https://upload.wikimedia.org/wikipedia/commons/f/f5/RWS_Tarot_08_Strength.jpg", upright: "부드러운 용기, 억지 힘 대신 인내와 온화함으로 상황을 다스리는 능력", reversed: "지친 마음, 스스로를 자책하거나 자신감이 잠시 작아진 시기", advice: "당신은 생각보다 훨씬 강하고 따뜻한 사람입니다. 스스로를 믿어주세요." },
+      { num: 9, roman: "IX", name: "은둔자", en: "The Hermit", icon: "🏮", img: "https://upload.wikimedia.org/wikipedia/commons/4/4d/RWS_Tarot_09_Hermit.jpg", upright: "성찰의 시간, 혼자만의 고요 속에서 인생의 등불을 밝히는 지혜", reversed: "지나친 고립감, 혼자 고민하느라 마음이 무거워진 상태", advice: "잠시 쉬어가는 시간은 뒤처지는 것이 아니라 더 깊이 단단해지는 시간입니다." },
+      { num: 10, roman: "X", name: "운명의 수레바퀴", en: "Wheel of Fortune", icon: "🎡", img: "https://upload.wikimedia.org/wikipedia/commons/3/3c/RWS_Tarot_10_Wheel_of_Fortune.jpg", upright: "자연스러운 변화, 좋은 흐름이 찾아오며 새로운 국면이 열리는 시기", reversed: "예상치 못한 작은 변수, 흐름에 맞서지 않고 유연하게 대처할 필요", advice: "계절이 바뀌듯 모든 일에는 때가 있습니다. 지금의 흐름을 부드럽게 받아들여 보세요." },
+      { num: 11, roman: "XI", name: "정의", en: "Justice", icon: "⚖️", img: "https://upload.wikimedia.org/wikipedia/commons/e/e0/RWS_Tarot_11_Justice.jpg", upright: "공정함, 애쓴 만큼의 정당한 결과와 마음의 균형을 찾는 흐름", reversed: "억울함이나 불균형, 감정에 치우치지 않는 차분한 판단이 필요", advice: "서두르지 말고 사실을 차분히 정리하면 가장 공평한 답이 보일 것입니다." },
+      { num: 12, roman: "XII", name: "매달린 사람", en: "The Hanged Man", icon: "🌿", img: "https://upload.wikimedia.org/wikipedia/commons/2/2b/RWS_Tarot_12_Hanged_Man.jpg", upright: "관점의 전환, 잠시 멈춰 다르게 바라볼 때 찾아오는 뜻밖의 깨달음", reversed: "불필요한 희생, 바뀌지 않는 일에 너무 많은 마음을 쓰고 있음", advice: "한 발짝 물러서서 바라보면 문제가 훨씬 가볍고 단순하게 느껴질 것입니다." },
+      { num: 13, roman: "XIII", name: "죽음", en: "Death", icon: "🦋", img: "https://upload.wikimedia.org/wikipedia/commons/d/d7/RWS_Tarot_13_Death.jpg", upright: "아름다운 마무리, 낡은 습관을 보내고 완전히 새로운 장을 여는 변화", reversed: "지나간 일에 대한 미련, 변화 앞에서 살짝 망설이는 마음", advice: "끝은 또 다른 시작의 다른 이름입니다. 가벼운 마음으로 새 계절을 맞이하세요." },
+      { num: 14, roman: "XIV", name: "절제", en: "Temperance", icon: "🏺", img: "https://upload.wikimedia.org/wikipedia/commons/f/f8/RWS_Tarot_14_Temperance.jpg", upright: "조화와 치유, 서로 다른 마음들이 부드럽게 섞여 평안을 찾는 날", reversed: "일상의 균형이 살짝 깨짐, 무리하지 않고 속도를 늦출 필요", advice: "뜨거움과 차가움 사이의 가장 알맞은 온도처럼, 중용의 편안함을 찾아보세요." },
+      { num: 15, roman: "XV", name: "악마", en: "The Devil", icon: "🔗", img: "https://upload.wikimedia.org/wikipedia/commons/5/55/RWS_Tarot_15_Devil.jpg", upright: "지나친 걱정이나 집착, 나를 얽매고 있는 불편한 습관을 돌아볼 때", reversed: "묶여 있던 마음에서 벗어남, 해방감과 가벼워지는 일상", advice: "나를 힘들게 하는 생각의 끈은 사실 언제든 내 손으로 풀 수 있습니다." },
+      { num: 16, roman: "XVI", name: "탑", en: "The Tower", icon: "⚡", img: "https://upload.wikimedia.org/wikipedia/commons/5/53/RWS_Tarot_16_Tower.jpg", upright: "갑작스러운 깨달음, 흔들리던 것들이 정리되며 진실이 드러나는 순간", reversed: "위기를 미리 피해 감, 큰 변화 대신 작은 조정으로 넘어가는 흐름", advice: "잠시 놀라는 일이 있더라도 결국 더 튼튼한 토대를 세우는 과정일 뿐입니다." },
+      { num: 17, roman: "XVII", name: "별", en: "The Star", icon: "⭐", img: "https://upload.wikimedia.org/wikipedia/commons/d/db/RWS_Tarot_17_Star.jpg", upright: "희망과 위로, 어두운 밤하늘에 빛나는 별처럼 마음이 맑게 치유되는 날", reversed: "지친 마음으로 인해 희망이 잠시 멀게 느껴지는 시기", advice: "멀리 있는 큰 빛보다 지금 내 마음을 따뜻하게 비추는 작은 기쁨에 집중해 보세요." },
+      { num: 18, roman: "XVIII", name: "달", en: "The Moon", icon: "🌊", img: "https://upload.wikimedia.org/wikipedia/commons/7/7f/RWS_Tarot_18_Moon.jpg", upright: "섬세한 감성, 막연한 불안이 있지만 시간이 지나면 선명해질 흐름", reversed: "안개가 걷히며 오해가 풀리고 마음의 평온을 되찾는 시기", advice: "밤에 본 그림자는 실제보다 커 보이기 마련입니다. 내일 아침이면 한결 가벼워집니다." },
+      { num: 19, roman: "XIX", name: "태양", en: "The Sun", icon: "☀️", img: "https://upload.wikimedia.org/wikipedia/commons/1/17/RWS_Tarot_19_Sun.jpg", upright: "밝은 기쁨, 따뜻하고 긍정적인 에너지와 기분 좋은 소식이 함께하는 날", reversed: "기쁨이 잠시 늦어짐, 작은 피로를 먼저 풀고 나아갈 필요", advice: "오늘은 고민보다 웃음이 훨씬 잘 어울리는 날입니다. 마음껏 빛나세요." },
+      { num: 20, roman: "XX", name: "심판", en: "Judgement", icon: "🎺", img: "https://upload.wikimedia.org/wikipedia/commons/d/dd/RWS_Tarot_20_Judgement.jpg", upright: "반가운 소식, 그동안의 노력을 인정받고 새로운 도약을 준비하는 때", reversed: "스스로에 대한 과한 평가, 과거의 후회는 이제 내려놓아도 좋은 시기", advice: "지나온 선택을 탓하지 말고, 오늘 새롭게 시작할 나에게 박수를 보내주세요." },
+      { num: 21, roman: "XXI", name: "세계", en: "The World", icon: "🌍", img: "https://upload.wikimedia.org/wikipedia/commons/f/ff/RWS_Tarot_21_World.jpg", upright: "완성과 성취, 하나의 긴 여정을 아름답게 마치고 평온함을 누리는 날", reversed: "마지막 한 걸음을 앞둔 상태, 조급해하지 않고 차분히 매듭짓기", advice: "지금까지 걸어온 당신의 모든 발자국이 모여 오늘의 멋진 풍경을 만들었습니다." }
+    ];
+
+    // Helper: Build real RWS image markup with graceful Roman numeral/name fallback on error
+    function buildTarotImageHTML(card, isReversed, compact = false) {
+      const rotateClass = isReversed ? "rotate-180" : "";
+      const fallbackTextSize = compact ? "text-[10px]" : "text-xs";
+      const romanSize = compact ? "text-base" : "text-2xl";
+      return `
+        <div class="relative w-full h-full overflow-hidden rounded-lg bg-gold-soft flex items-center justify-center">
+          <img
+            src="${card.img}"
+            alt="${card.roman} ${card.name} (${card.en})"
+            loading="lazy"
+            class="w-full h-full object-cover transition-transform ${rotateClass}"
+            onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+          />
+          <div class="hidden absolute inset-0 bg-gold-soft border-2 border-gold rounded-lg flex flex-col items-center justify-center p-1.5 text-center">
+            <span class="${romanSize} font-extrabold text-navy leading-none">${card.roman}</span>
+            <span class="text-xl my-1 ${rotateClass}">${card.icon}</span>
+            <span class="${fallbackTextSize} font-extrabold text-navy leading-tight">${card.name}</span>
+            <span class="text-[9px] text-gray-600 leading-tight mt-0.5">${card.en}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT
+    // =========================================================================
+    const STORAGE_KEY = "my_fortune_tarot_user_v1";
+    let userInfo = null; // { calendar, birthDate, birthTime, gender }
+    let currentHexagram = null;
+    let deckPool = []; // 10 shuffled cards for current spread
+    let selectedTarot = []; // up to 3 objects: { card, isReversed, slotLabel }
+    let cachedCombinedLetter = "";
+
+    const SLOT_LABELS = ["과거", "현재", "미래"];
+
+    // =========================================================================
+    // 3. DOM REFERENCES
+    // =========================================================================
+    const birthSetupSection = document.getElementById("birthSetupSection");
+    const mainAppSection = document.getElementById("mainAppSection");
+    const editBirthBtn = document.getElementById("editBirthBtn");
+    const birthForm = document.getElementById("birthForm");
+    const birthDateInput = document.getElementById("birthDate");
+    const birthTimeInput = document.getElementById("birthTime");
+    const calBtns = document.querySelectorAll(".cal-btn");
+    const genderBtns = document.querySelectorAll(".gender-btn");
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    let selectedCalendar = "solar";
+    let selectedGender = "none";
+
+    // =========================================================================
+    // 4. UTILITIES: Date (KST), Toast, Clipboard
+    // =========================================================================
+    function getTodayKST() {
+      const now = new Date();
+      const kstStr = now.toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }); // YYYY-MM-DD
+      const displayStr = now.toLocaleDateString("ko-KR", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        weekday: "long"
+      });
+      return { iso: kstStr, display: displayStr };
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("opacity-0", "translate-y-4", "pointer-events-none");
+      toast.classList.add("opacity-100", "translate-y-0");
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-4", "pointer-events-none");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("결과가 복사되었습니다. 메모장에 붙여넣어 보세요!");
+      } catch (e) {
+        showToast("복사에 실패했습니다. 다시 시도해 주세요.");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // 5. BIRTH INFO SETUP & PERSISTENCE
+    // =========================================================================
+    function updateToggleButtons(btns, activeVal, attr) {
+      btns.forEach(btn => {
+        const isActive = btn.getAttribute(attr) === activeVal;
+        if (isActive) {
+          btn.classList.add("bg-navy", "text-white", "border-navy");
+          btn.classList.remove("bg-white", "text-navy", "border-gray-200");
+        } else {
+          btn.classList.remove("bg-navy", "text-white", "border-navy");
+          btn.classList.add("bg-white", "text-navy", "border-gray-200");
+        }
+      });
+    }
+
+    calBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedCalendar = btn.dataset.calendar;
+        updateToggleButtons(calBtns, selectedCalendar, "data-calendar");
+      });
+    });
+
+    genderBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedGender = btn.dataset.gender;
+        updateToggleButtons(genderBtns, selectedGender, "data-gender");
+      });
+    });
+
+    function loadUserInfo() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          userInfo = JSON.parse(raw);
+          return true;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      return false;
+    }
+
+    function showBirthSetup() {
+      birthSetupSection.classList.remove("hidden");
+      mainAppSection.classList.add("hidden");
+      editBirthBtn.classList.add("hidden");
+
+      if (userInfo) {
+        selectedCalendar = userInfo.calendar || "solar";
+        selectedGender = userInfo.gender || "none";
+        birthDateInput.value = userInfo.birthDate || "";
+        birthTimeInput.value = userInfo.birthTime || "unknown";
+      } else {
+        birthDateInput.value = "1990-01-01";
+      }
+      updateToggleButtons(calBtns, selectedCalendar, "data-calendar");
+      updateToggleButtons(genderBtns, selectedGender, "data-gender");
+    }
+
+    function showMainApp() {
+      birthSetupSection.classList.add("hidden");
+      mainAppSection.classList.remove("hidden");
+      editBirthBtn.classList.remove("hidden");
+      renderIChingTab();
+      initTarotDeck();
+      renderCombinedTab();
+    }
+
+    birthForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!birthDateInput.value) {
+        showToast("생년월일을 선택해 주세요.");
+        return;
+      }
+      userInfo = {
+        calendar: selectedCalendar,
+        birthDate: birthDateInput.value,
+        birthTime: birthTimeInput.value,
+        gender: selectedGender
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(userInfo));
+      cachedCombinedLetter = "";
+      document.getElementById("deepIchingResult").classList.add("hidden");
+      showMainApp();
+      switchTab("iching");
+      showToast("내 정보가 저장되었습니다.");
+    });
+
+    editBirthBtn.addEventListener("click", showBirthSetup);
+
+    // =========================================================================
+    // 6. TAB NAVIGATION
+    // =========================================================================
+    function switchTab(tabName) {
+      tabBtns.forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        if (isActive) {
+          btn.classList.add("bg-navy", "text-white", "border-navy", "shadow-sm");
+          btn.classList.remove("bg-white", "text-navy", "border-gray-200");
+          const sub = btn.querySelector("span:first-child");
+          if (sub) { sub.classList.add("text-gold-light"); sub.classList.remove("text-gold-dark"); }
+        } else {
+          btn.classList.remove("bg-navy", "text-white", "border-navy", "shadow-sm");
+          btn.classList.add("bg-white", "text-navy", "border-gray-200");
+          const sub = btn.querySelector("span:first-child");
+          if (sub) { sub.classList.remove("text-gold-light"); sub.classList.add("text-gold-dark"); }
+        }
+      });
+
+      tabPanels.forEach(panel => {
+        if (panel.id === `tab-${tabName}`) {
+          panel.classList.remove("hidden");
+        } else {
+          panel.classList.add("hidden");
+        }
+      });
+
+      if (tabName === "combined") {
+        renderCombinedTab();
+      }
+    }
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById("goToTarotBtn").addEventListener("click", () => switchTab("tarot"));
+
+    // =========================================================================
+    // 7. TAB 1: DETERMINISTIC I CHING CALCULATION
+    // =========================================================================
+    function calculateHexagramIndex(birthStr, todayIso) {
+      const seedStr = `${birthStr}-${todayIso}-${(userInfo && userInfo.calendar) || "solar"}`;
+      let hash = 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash = (hash * 31 + seedStr.charCodeAt(i)) % 1000003;
+      }
+      return Math.abs(hash) % HEXAGRAMS.length;
+    }
+
+    function renderIChingTab() {
+      const today = getTodayKST();
+      document.getElementById("todayDateLabel").textContent = today.display;
+
+      const calLabel = userInfo.calendar === "lunar" ? "음력" : "양력";
+      const genderMap = { female: "여성", male: "남성", none: "" };
+      const gStr = genderMap[userInfo.gender] ? ` · ${genderMap[userInfo.gender]}` : "";
+      document.getElementById("userSummaryBadge").textContent = `${calLabel} ${userInfo.birthDate}${gStr}`;
+
+      const idx = calculateHexagramIndex(userInfo.birthDate, today.iso);
+      currentHexagram = HEXAGRAMS[idx];
+
+      document.getElementById("hexagramSymbol").textContent = currentHexagram.symbol;
+      document.getElementById("hexagramTitle").textContent = `${currentHexagram.name} (${currentHexagram.hanja})`;
+      document.getElementById("hexagramSub").textContent = currentHexagram.sub;
+      document.getElementById("hexagramElementText").textContent = currentHexagram.element;
+      document.getElementById("hexagramMessage").textContent = currentHexagram.message;
+      document.getElementById("hexagramAdvice").textContent = currentHexagram.advice;
+
+      // 새 괘가 표시될 때는 '마음 한마디 더 보기' 영역을 초기 상태로 되돌립니다.
+      document.getElementById("deepIchingResult").classList.add("hidden");
+      document.getElementById("deepIchingBtn").innerHTML = "<span>✨ 오늘의 마음 한마디 더 보기</span>";
+    }
+
+    document.getElementById("deepIchingBtn").addEventListener("click", () => {
+      const btn = document.getElementById("deepIchingBtn");
+      const out = document.getElementById("deepIchingResult");
+
+      if (!out.classList.contains("hidden")) {
+        out.classList.add("hidden");
+        btn.innerHTML = "<span>✨ 오늘의 마음 한마디 더 보기</span>";
+        return;
+      }
+
+      out.textContent = currentHexagram.deep;
+      out.classList.remove("hidden");
+      btn.innerHTML = "<span>✨ 오늘의 마음 한마디 접기</span>";
+    });
+
+    // =========================================================================
+    // 8. TAB 2: INTERACTIVE 3-CARD TAROT
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function initTarotDeck() {
+      selectedTarot = [];
+      cachedCombinedLetter = "";
+      letterVariantIndex = 0;
+      document.getElementById("pickedCountText").textContent = "0";
+      document.getElementById("tarotResultsContainer").innerHTML = "";
+
+      // Reset 3 slots
+      for (let i = 0; i < 3; i++) {
+        const slot = document.getElementById(`slot-${i}`);
+        slot.className = "w-full aspect-[2/3] rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center text-gray-400 text-sm font-medium tarot-perspective";
+        slot.innerHTML = `${i + 1}번째 카드`;
+      }
+
+      // Pick 10 random cards from 22 Major Arcana
+      deckPool = shuffleArray(TAROT_CARDS).slice(0, 10);
+      const grid = document.getElementById("tarotDeckGrid");
+      grid.innerHTML = "";
+
+      deckPool.forEach((card, index) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tarot-pick-item aspect-[2/3] w-full rounded-xl bg-gradient-to-br from-navy to-navy-dark border-2 border-gold/70 shadow-sm flex flex-col items-center justify-center transition duration-200 cursor-pointer relative overflow-hidden";
+        btn.setAttribute("aria-label", `${index + 1}번째 타로 카드 선택`);
+        btn.innerHTML = `
+          <div class="w-4/5 h-4/5 border border-gold/40 rounded-lg flex items-center justify-center">
+            <span class="text-gold text-xl sm:text-2xl">✦</span>
+          </div>
+        `;
+        btn.addEventListener("click", () => onPickTarotCard(btn, card));
+        grid.appendChild(btn);
+      });
+    }
+
+    function onPickTarotCard(btnEl, card) {
+      if (selectedTarot.length >= 3) {
+        showToast("이미 3장을 모두 뽑으셨습니다. 다시 뽑기를 눌러주세요.");
+        return;
+      }
+
+      btnEl.classList.add("is-picked");
+      const slotIndex = selectedTarot.length;
+      const isReversed = Math.random() < 0.35; // 35% chance reversed
+      const pickedObj = {
+        card,
+        isReversed,
+        slotLabel: SLOT_LABELS[slotIndex]
+      };
+      selectedTarot.push(pickedObj);
+
+      document.getElementById("pickedCountText").textContent = String(selectedTarot.length);
+
+      // Render flipped card into slot using real 1909 Rider-Waite-Smith artwork
+      const slot = document.getElementById(`slot-${slotIndex}`);
+      slot.className = "w-full aspect-[2/3] tarot-perspective";
+      slot.innerHTML = `
+        <div class="tarot-card-inner w-full h-full">
+          <div class="tarot-face rounded-xl bg-navy border-2 border-gold flex items-center justify-center">
+            <span class="text-gold text-2xl">✦</span>
+          </div>
+          <div class="tarot-face tarot-front rounded-xl bg-white border-2 ${isReversed ? "border-amber-600" : "border-gold"} shadow-md flex flex-col overflow-hidden p-1">
+            <div class="flex-1 min-h-0 w-full">
+              ${buildTarotImageHTML(card, isReversed, false)}
+            </div>
+            <div class="pt-1 pb-0.5 text-center leading-tight bg-white">
+              <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded ${isReversed ? "bg-amber-50 text-amber-800" : "bg-gold-soft text-gold-dark"}">
+                ${card.roman} · ${isReversed ? "역방향" : "정방향"}
+              </span>
+              <div class="text-xs font-extrabold text-navy truncate mt-0.5">${card.name}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Trigger flip animation on next frame
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          const inner = slot.querySelector(".tarot-card-inner");
+          if (inner) inner.classList.add("is-flipped");
+        }, 50);
+      });
+
+      appendTarotInterpretation(pickedObj);
+
+      if (selectedTarot.length === 3) {
+        setTimeout(() => {
+          const container = document.getElementById("tarotResultsContainer");
+          const cta = document.createElement("div");
+          cta.className = "pt-2 animate-fade-in";
+          cta.innerHTML = `
+            <button type="button" id="jumpToCombinedBtn" class="w-full py-4 rounded-2xl bg-navy hover:bg-navy-light text-white text-base sm:text-lg font-bold shadow-md transition cursor-pointer">
+              ③ 주역 사주 + 타로 통합 편지 보기 →
+            </button>
+          `;
+          container.appendChild(cta);
+          document.getElementById("jumpToCombinedBtn").addEventListener("click", () => switchTab("combined"));
+        }, 500);
+      }
+    }
+
+    function appendTarotInterpretation(item) {
+      const container = document.getElementById("tarotResultsContainer");
+      const dirLabel = item.isReversed ? "역방향" : "정방향";
+      const meaning = item.isReversed ? item.card.reversed : item.card.upright;
+
+      const cardEl = document.createElement("div");
+      cardEl.className = "bg-white rounded-2xl border-2 border-navy/10 p-4 sm:p-5 shadow-sm space-y-2 animate-fade-in";
+      cardEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-2">
+          <div class="flex items-center gap-2">
+            <span class="bg-navy text-gold-light text-xs font-bold px-2.5 py-1 rounded-lg">${item.slotLabel}</span>
+            <h3 class="text-lg sm:text-xl font-extrabold text-navy">${item.card.name}</h3>
+            <span class="text-xs text-gray-500 font-medium">${item.card.en}</span>
+          </div>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${item.isReversed ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-gold-soft text-gold-dark border border-gold/40"}">
+            ${dirLabel}
+          </span>
+        </div>
+        <p class="text-base text-gray-800 leading-7 pt-1">
+          <strong class="text-navy">핵심 의미:</strong> ${meaning}
+        </p>
+        <p class="text-base text-navy bg-navy-soft/60 rounded-xl p-3 leading-relaxed font-medium">
+          💬 ${item.card.advice}
+        </p>
+      `;
+      container.appendChild(cardEl);
+    }
+
+    document.getElementById("reshuffleBtn").addEventListener("click", () => {
+      initTarotDeck();
+      showToast("카드를 새로 섞었습니다. 마음 가는 3장을 뽑아보세요.");
+    });
+
+    // =========================================================================
+    // 9. TAB 3: COMBINED READING (OFFLINE LETTER — NO NETWORK NEEDED)
+    // =========================================================================
+    let letterVariantIndex = 0;
+
+    function buildLocalCombinedLetter(variant = 0) {
+      const [past, present, future] = selectedTarot;
+      const question = document.getElementById("tarotQuestionInput").value.trim();
+      const pastDir = past.isReversed ? "역방향" : "정방향";
+      const presentDir = present.isReversed ? "역방향" : "정방향";
+      const futureDir = future.isReversed ? "역방향" : "정방향";
+      const pastText = past.isReversed ? past.card.reversed : past.card.upright;
+      const presentText = present.isReversed ? present.card.reversed : present.card.upright;
+      const futureText = future.isReversed ? future.card.reversed : future.card.upright;
+
+      if (variant % 3 === 1) {
+        const qIntro = question
+          ? `"${question}"라고 조용히 마음에 적어 주신 질문을 품고, 오늘의 주역과 타로를 함께 펼쳐 보았습니다.`
+          : "오늘의 나에게 묻고 싶은 마음을 조용히 품고, 주역과 타로를 함께 펼쳐 보았습니다.";
+        return `${qIntro}\n\n첫 번째로 만난 주역의 괘는 '${currentHexagram.name}(${currentHexagram.hanja})'입니다. ${currentHexagram.message} ${currentHexagram.element} 그 기운을 마음에 담고 오늘을 시작해 보세요.\n\n지나온 길을 비춘 카드는 '${past.card.name}(${pastDir})'입니다. ${pastText} — 그 시간을 지나오느라 참 애쓰셨습니다. 그 경험은 헛되지 않았습니다.\n\n지금 내 곁에 있는 카드는 '${present.card.name}(${presentDir})'입니다. ${presentText}라는 말을 오늘의 나에게 건네봅니다. 서두르지 말고 내 호흡을 먼저 살펴주세요.\n\n다가올 흐름을 비춘 카드는 '${future.card.name}(${futureDir})'입니다. ${futureText} 쪽으로 하루가 부드럽게 이어질 것입니다. 기대를 조금만 내려놓고 지금 이 순간을 온전히 누려 보세요.\n\n마지막으로, 오늘 꼭 기억해 주셨으면 하는 것은 당신이 이미 충분히 잘 해내고 있다는 사실입니다. 편안한 마음으로 하루를 마무리해 보세요.`;
+      }
+
+      if (variant % 3 === 2) {
+        const qLine = question ? `오늘 마음에 담아 두신 "${question}"에 대해서도 조용히 함께 들여다보았습니다. ` : "";
+        return `오늘의 나에게 보내는 편지\n\n${qLine}오늘 하루를 감싸는 주역의 기운은 '${currentHexagram.name}(${currentHexagram.hanja})', "${currentHexagram.sub}"입니다. ${currentHexagram.element}\n\n그리고 마음으로 뽑아 주신 세 장의 카드는 과거·현재·미래의 이야기를 이렇게 이어 줍니다. 과거의 자리에는 '${past.card.name}'이(가) ${pastDir}으로 놓여 ${pastText}의 기억을 비췄습니다. 현재의 자리에는 '${present.card.name}'이(가) ${presentDir}으로 놓여 ${presentText}를 이야기합니다. 미래의 자리에는 '${future.card.name}'이(가) ${futureDir}으로 놓여 ${futureText} 쪽으로 발걸음을 이끕니다.\n\n세 장을 나란히 놓고 보니, 오늘의 당신에게 필요한 것은 서두름이 아니라 스스로를 다독이는 여유입니다. ${currentHexagram.advice} 이 작은 실천 하나가 오늘 하루를 한결 따뜻하게 만들어 줄 것입니다.\n\n부디 오늘 밤, 지나온 길과 지금의 나와 다가올 흐름을 모두 안고 편안히 눈을 감으시길 바랍니다.`;
+      }
+
+      // 기본 편지 (variant % 3 === 0)
+      const qLine = question ? `마음에 품고 계신 "${question}"에 대한 생각을 조용히 함께 살펴보았습니다.\n\n` : "";
+      return `${qLine}오늘 당신을 감싸는 주역의 기운은 '${currentHexagram.name}(${currentHexagram.hanja})'입니다. ${currentHexagram.sub}라는 뜻을 품고 있어, 스스로를 다그치기보다 한결 부드러운 마음으로 하루를 바라보셔도 좋은 때입니다.\n\n지나온 길(과거)을 비추는 타로는 '${past.card.name}(${pastDir})' 카드를 보여주었습니다. ${pastText}의 시간 속에서 지금까지 참 애 많이 쓰셨습니다.\n\n지금의 나(현재)를 담은 '${present.card.name}(${presentDir})' 카드는 ${presentText}를 이야기합니다. 오늘만큼은 내 마음의 소리를 가장 먼저 존중해 주셔도 괜찮습니다.\n\n앞으로 다가올 흐름(미래)의 '${future.card.name}(${futureDir})' 카드는 ${futureText} 쪽으로 자연스럽게 이어질 것을 비춰줍니다.\n\n부디 오늘 하루가 당신에게 쫓기는 시간이 아닌, 스스로를 다독이는 평안한 쉼표가 되기를 바랍니다.`;
+    }
+
+    function renderCombinedTab(forceRegenerate = false) {
+      const emptyState = document.getElementById("combinedEmptyState");
+      const contentState = document.getElementById("combinedContentState");
+
+      if (selectedTarot.length < 3) {
+        emptyState.classList.remove("hidden");
+        contentState.classList.add("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      contentState.classList.remove("hidden");
+
+      const [past, present, future] = selectedTarot;
+      document.getElementById("combHexBadge").textContent = `주역: ${currentHexagram.name}(${currentHexagram.hanja})`;
+      document.getElementById("combTarotBadges").textContent = `타로: ${past.card.name} · ${present.card.name} · ${future.card.name}`;
+      document.getElementById("combinedActionText").textContent = currentHexagram.advice;
+
+      // Render mini thumbnails of the 3 real Rider-Waite-Smith cards in Tab 3
+      const thumbContainer = document.getElementById("combTarotThumbnails");
+      thumbContainer.innerHTML = selectedTarot.map(item => `
+        <div class="bg-white rounded-xl border ${item.isReversed ? "border-amber-500" : "border-gold/70"} p-1 shadow-sm flex flex-col items-center">
+          <div class="w-full aspect-[2/3] rounded-lg overflow-hidden">
+            ${buildTarotImageHTML(item.card, item.isReversed, true)}
+          </div>
+          <div class="text-[11px] font-bold text-navy mt-1 leading-tight">${item.slotLabel}: ${item.card.name}</div>
+          <div class="text-[10px] font-semibold ${item.isReversed ? "text-amber-700" : "text-gold-dark"}">
+            ${item.isReversed ? "역방향" : "정방향"}
+          </div>
+        </div>
+      `).join("");
+
+      const letterEl = document.getElementById("combinedLetterText");
+
+      if (cachedCombinedLetter && !forceRegenerate) {
+        letterEl.textContent = cachedCombinedLetter;
+        return;
+      }
+
+      if (forceRegenerate) {
+        letterVariantIndex = (letterVariantIndex + 1) % 3;
+      } else {
+        letterVariantIndex = 0;
+      }
+
+      cachedCombinedLetter = buildLocalCombinedLetter(letterVariantIndex);
+      letterEl.textContent = cachedCombinedLetter;
+    }
+
+    document.getElementById("regenerateCombinedBtn").addEventListener("click", () => {
+      renderCombinedTab(true);
+      showToast("오늘의 편지를 새로 엮었습니다.");
+    });
+
+    document.getElementById("copyResultBtn").addEventListener("click", () => {
+      const [past, present, future] = selectedTarot;
+      const fullText = `[나만의 운세. 타로]\n주역: ${currentHexagram.name}(${currentHexagram.hanja})\n타로: ${past.card.name} / ${present.card.name} / ${future.card.name}\n\n${cachedCombinedLetter}\n\n🌿 오늘의 작은 실천 1가지:\n${currentHexagram.advice}`;
+      copyTextToClipboard(fullText);
+    });
+
+    // =========================================================================
+    // 10. INITIALIZATION
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      if (loadUserInfo()) {
+        showMainApp();
+      } else {
+        showBirthSetup();
+      }
+    });
+  </script>
+</body>
+</html>
