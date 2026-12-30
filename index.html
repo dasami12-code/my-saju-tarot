@@ -390,6 +390,40 @@
               </div>
             </div>
           </div>
+
+          <!-- 🍀 오늘의 행운 숫자 & 색 -->
+          <div id="luckyCard" class="bg-white rounded-2xl border-2 border-gold/50 shadow-sm overflow-hidden">
+            <div class="bg-gradient-to-r from-navy to-navy-light px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <h3 class="text-sm sm:text-lg font-extrabold text-white flex items-center gap-1.5">
+                <span>🍀</span><span>오늘의 행운 숫자 &amp; 색</span>
+              </h3>
+              <span id="luckyIljinBadge" class="text-[10px] sm:text-xs font-bold text-gold-light bg-white/10 rounded-lg px-2 py-0.5 whitespace-nowrap"></span>
+            </div>
+            <div class="p-4 sm:p-5 space-y-3.5">
+              <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <div class="rounded-2xl bg-gold-soft/70 border border-gold/40 px-2 py-4 flex flex-col items-center justify-center text-center min-w-0">
+                  <div class="text-[11px] sm:text-sm font-bold text-gold-dark mb-1.5">오늘의 행운 숫자</div>
+                  <div id="luckyNumbers" class="text-[30px] sm:text-4xl font-extrabold text-navy tracking-tight leading-none">&nbsp;</div>
+                  <div id="luckyNumberCaption" class="text-[10px] sm:text-xs text-navy/70 font-semibold mt-2 leading-snug break-keep"></div>
+                </div>
+                <div class="rounded-2xl bg-navy-soft/70 border border-navy/15 px-2 py-4 flex flex-col items-center justify-center text-center min-w-0">
+                  <div class="text-[11px] sm:text-sm font-bold text-navy/70 mb-2">오늘의 행운 색</div>
+                  <span id="luckyColorChip" class="inline-block w-10 h-10 rounded-full border-2 border-white ring-2 ring-navy/25 shadow shrink-0" aria-hidden="true"></span>
+                  <div id="luckyColorName" class="text-base sm:text-xl font-extrabold text-navy leading-tight mt-2 break-keep">&nbsp;</div>
+                  <div id="luckyColorHex" class="text-[10px] sm:text-xs text-gray-500 font-bold mt-0.5"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 bg-white rounded-xl border border-gray-200 px-3 py-2">
+                <span id="luckySubChip" class="inline-block w-5 h-5 rounded-full shrink-0 border border-gray-300 ring-2 ring-white shadow-sm" aria-hidden="true"></span>
+                <span id="luckySubText" class="text-[11px] sm:text-sm font-bold text-navy leading-snug break-keep"></span>
+              </div>
+              <div class="bg-gold-soft/50 rounded-xl px-3.5 py-3 border-l-4 border-gold">
+                <div class="text-[11px] sm:text-xs font-bold text-gold-dark mb-1">왜 이 숫자·색일까요?</div>
+                <p id="luckyReason" class="text-[13px] sm:text-base text-navy leading-relaxed font-medium break-keep"></p>
+              </div>
+              <p id="luckyTip" class="text-xs sm:text-sm text-gray-600 leading-relaxed break-keep"></p>
+            </div>
+          </div>
         </section>
 
         <!-- TAB 2: 인생 사주 (초년·중년·말년 + 4대 전환점, 오프라인 계산) -->
@@ -1046,6 +1080,153 @@
       return Math.abs(hash) % HEXAGRAMS.length;
     }
 
+    // =========================================================================
+    // 7-B. TAB 1: 오늘의 행운 숫자 & 색 (사주 + 오늘 일진 결합, 오프라인 결정론)
+    // =========================================================================
+    var LUCKY = (function () {
+      var EL_HANJA = { 목: "木", 화: "火", 토: "土", 금: "金", 수: "水" };
+      var GEN_BY = { 화: "목", 토: "화", 금: "토", 수: "금", 목: "수" }; // A를 낳아 주는 기운(인성)
+      // 전통 하도 오행 배속 숫자: [생수(生數), 성수(成數)]
+      var NUM = { 목: [3, 8], 화: [2, 7], 토: [5, 10], 금: [4, 9], 수: [1, 6] };
+      var PALETTE = {
+        목: [ { name: "청록", hex: "#2F8F83" }, { name: "초록", hex: "#4C8C4A" }, { name: "에메랄드", hex: "#2E9E6B" }, { name: "올리브", hex: "#7A8B2E" } ],
+        화: [ { name: "붉은빛", hex: "#C9432F" }, { name: "코랄", hex: "#E8735A" }, { name: "버건디", hex: "#8E2C3B" }, { name: "주황", hex: "#E08A2E" } ],
+        토: [ { name: "황토", hex: "#B98A4A" }, { name: "베이지", hex: "#D9C3A0" }, { name: "머스터드", hex: "#C9A227" }, { name: "카멜", hex: "#A9743F" } ],
+        금: [ { name: "화이트", hex: "#F5F3EE" }, { name: "실버", hex: "#B8BEC6" }, { name: "아이보리", hex: "#F2E9D8" }, { name: "그레이", hex: "#8A9099" } ],
+        수: [ { name: "네이비", hex: "#1F2A5A" }, { name: "블랙", hex: "#1C1C22" }, { name: "딥블루", hex: "#1E4D8C" }, { name: "차콜", hex: "#3B4048" } ]
+      };
+
+      function josa(word, withB, withoutB) {
+        var t = String(word);
+        var c = t.charCodeAt(t.length - 1);
+        if (c < 0xAC00 || c > 0xD7A3) return withoutB;
+        return ((c - 0xAC00) % 28) !== 0 ? withB : withoutB;
+      }
+
+      function hashStr(s) {
+        var h = 2166136261;
+        for (var i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        // murmur3 finalizer: 날짜가 하루씩 바뀔 때 결과가 고르게 퍼지도록 섞음
+        h ^= h >>> 16;
+        h = Math.imul(h, 2246822507);
+        h ^= h >>> 13;
+        h = Math.imul(h, 3266489909);
+        h ^= h >>> 16;
+        return h >>> 0;
+      }
+
+      function cycleIndex(stem, branch) {
+        for (var k = 0; k < 60; k++) {
+          if (k % 10 === stem && k % 12 === branch) return k;
+        }
+        return 0;
+      }
+
+      function compute(birthKey, todayIso, birthRes) {
+        var sj = LIFESAJU.calc(birthRes.solar, birthRes.hourIdx, userInfo.gender);
+        var dmP = sj.pillars[2];                  // 내 일주(일간)
+        var dmEl = dmP.se;                        // 일간 오행
+        var balanced = sj.maxEl === sj.minEl;
+        var weak = balanced ? [] : sj.weak.slice();
+        var tp = todayIso.split("-");
+        var tj = LIFESAJU.calc({ y: parseInt(tp[0], 10), m: parseInt(tp[1], 10), d: parseInt(tp[2], 10) }, null, "none");
+        var dayP = tj.pillars[2];                 // 오늘 일진(일주)
+        var tsEl = dayP.se, tbEl = dayP.be;       // 일진 천간·지지 오행
+        var supporter = GEN_BY[dmEl];             // 일간을 낳아 주는 기운(인성)
+        var cyc = cycleIndex(dayP.s, dayP.b);     // 오늘의 60갑자 순번
+        var daySalt = hashStr(birthKey + "|" + todayIso + "|" + sj.dayMaster + "|" + weak.join(""));
+
+        // 후보 풀: 사주의 부족함과 오늘 일진 기운을 가중치로 합침
+        //  부족한 오행(각 3표) > 일간을 돕는 기운(2표) > 오늘 일진 천간(2표) > 오늘 일진 지지(1표) > 일간 본기(1표)
+        var pool = [];
+        for (var i = 0; i < weak.length; i++) pool.push(weak[i], weak[i], weak[i]);
+        pool.push(supporter, supporter);
+        pool.push(tsEl, tsEl);
+        pool.push(tbEl);
+        pool.push(dmEl);
+        var E1 = pool[daySalt % pool.length];     // 오늘의 행운 오행
+        var E2 = GEN_BY[E1];                      // E1을 낳아 주는 기운 → 서브 컬러
+
+        // 색: 생일+오행으로 정한 시작 위치에서 60갑자 순번만큼 하루마다 한 칸씩 돌아 매일 달라짐
+        var pal1 = PALETTE[E1];
+        var base1 = hashStr("main|" + birthKey + "|" + E1) % pal1.length;
+        var color1 = pal1[(base1 + cyc) % pal1.length];
+        var pal2 = PALETTE[E2];
+        var base2 = hashStr("sub|" + birthKey + "|" + E2) % pal2.length;
+        var color2 = pal2[(base2 + cyc) % pal2.length];
+
+        var nums = NUM[E1];
+        var ganzhi = dayP.sk + dayP.bk;
+        var ganzhiHanja = dayP.sh + dayP.bh;
+        var dmName = dmP.sk + "(" + dmP.sh + ")";
+
+        var source;
+        if (weak.indexOf(E1) >= 0) source = "weak";
+        else if (E1 === tsEl) source = "todayStem";
+        else if (E1 === tbEl) source = "todayBranch";
+        else if (E1 === supporter) source = "supporter";
+        else source = "dayMaster";
+
+        var reason;
+        if (source === "weak") {
+          reason = "타고난 사주에서 부족한 " + E1 + "(" + EL_HANJA[E1] + ") 기운을 오늘 " + ganzhi + "(" + ganzhiHanja + ")일의 흐름에 맞춰 채워 주면 균형이 좋아지는 날이에요.";
+        } else if (source === "todayStem") {
+          reason = "오늘 " + ganzhi + "(" + ganzhiHanja + ")일 천간 " + dayP.sk + josa(dayP.sk, "이", "가") + " " + E1 + "(" + EL_HANJA[E1] + ") 기운을 불어넣어, 사주와 어울려 하루의 흐름이 밝아지는 날이에요.";
+        } else if (source === "todayBranch") {
+          reason = "오늘 " + ganzhi + "(" + ganzhiHanja + ")일 지지 " + dayP.bk + josa(dayP.bk, "이", "가") + " " + E1 + "(" + EL_HANJA[E1] + ") 기운을 곁들여 주어 한결 수월한 흐름을 타는 날이에요.";
+        } else if (source === "supporter") {
+          reason = "타고난 일간 " + dmName + "의 바탕을 키워 주는 " + E1 + "(" + EL_HANJA[E1] + ") 기운을 더하면 마음이 한결 든든해지는 날이에요.";
+        } else {
+          reason = "타고난 일간 " + dmName + "의 " + E1 + "(" + EL_HANJA[E1] + ") 기운에 오늘 " + ganzhi + "(" + ganzhiHanja + ")일의 기운을 얹어 중심을 잡는 날이에요.";
+        }
+
+        var subText = "보조 컬러 · " + color2.name + " (" + E2 + " " + EL_HANJA[E2] + " · " + E1 + josa(E1, "을", "를") + " 낳아 주는 기운)";
+        var tip = "옷차림·소품·휴대폰 배경에 " + color1.name + josa(color1.name, "을", "를") + " 살짝 포인트로 활용해 보세요. 행운 숫자 " + nums[0] + "·" + nums[1] + "도 기억하기 쉬운 번호나 시간 선택에 가볍게 얹어 보세요.";
+
+        return {
+          element: E1, elementHanja: EL_HANJA[E1],
+          numbers: nums,
+          caption: E1 + "(" + EL_HANJA[E1] + ")의 생수 " + nums[0] + " · 성수 " + nums[1],
+          color: color1, subColor: color2, subElement: E2,
+          subText: subText, reason: reason, tip: tip,
+          badge: "오늘 일진 · " + ganzhi + "(" + ganzhiHanja + ")일",
+          source: source, dayCycle: cyc,
+          dmEl: dmEl, weak: weak, todayElements: [tsEl, tbEl]
+        };
+      }
+
+      return { compute: compute, PALETTE: PALETTE, NUM: NUM };
+    })();
+
+    function renderLuckySection(todayIso) {
+      var card = document.getElementById("luckyCard");
+      if (!card) return;
+      var res = resolveSajuBirth();
+      if (!res || !res.ok) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+      var birthKey = (userInfo.calendar || "solar") + "|" + userInfo.birthDate + "|" + (userInfo.leap ? "L" : "S") + "|" + (userInfo.birthTime || "unknown") + "|" + (userInfo.gender || "none");
+      var out = LUCKY.compute(birthKey, todayIso, res);
+      document.getElementById("luckyIljinBadge").textContent = out.badge;
+      document.getElementById("luckyNumbers").textContent = out.numbers.join(" · ");
+      document.getElementById("luckyNumberCaption").textContent = out.caption;
+      var chip = document.getElementById("luckyColorChip");
+      if (chip) chip.style.backgroundColor = out.color.hex;
+      document.getElementById("luckyColorName").textContent = out.color.name;
+      document.getElementById("luckyColorHex").textContent = out.color.hex;
+      var subChip = document.getElementById("luckySubChip");
+      if (subChip) subChip.style.backgroundColor = out.subColor.hex;
+      document.getElementById("luckySubText").textContent = out.subText;
+      document.getElementById("luckyReason").textContent = out.reason;
+      document.getElementById("luckyTip").textContent = out.tip;
+      return out;
+    }
+
     function renderIChingTab() {
       const today = getTodayKST();
       document.getElementById("todayDateLabel").textContent = today.display;
@@ -1068,6 +1249,9 @@
       // 새 괘가 표시될 때는 '마음 한마디 더 보기' 영역을 초기 상태로 되돌립니다.
       document.getElementById("deepIchingResult").classList.add("hidden");
       document.getElementById("deepIchingBtn").innerHTML = "<span>✨ 오늘의 마음 한마디 더 보기</span>";
+
+      // 🍀 오늘의 행운 숫자 & 색 (사주 + 오늘 일진 기반)
+      renderLuckySection(today.iso);
     }
 
     document.getElementById("deepIchingBtn").addEventListener("click", () => {
