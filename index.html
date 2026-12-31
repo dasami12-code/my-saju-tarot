@@ -316,7 +316,7 @@
           <button
             type="button"
             data-tab="tarot"
-            class="tab-btn col-span-3 flex flex-col items-center justify-center py-3 px-1 rounded-2xl border-2 text-center transition cursor-pointer bg-white text-navy border-gray-200 hover:border-navy/40"
+            class="tab-btn col-span-2 flex flex-col items-center justify-center py-3 px-1 rounded-2xl border-2 text-center transition cursor-pointer bg-white text-navy border-gray-200 hover:border-navy/40"
           >
             <span class="text-[11px] sm:text-xs font-semibold text-gold-dark mb-0.5 whitespace-nowrap">④ 마음의 거울</span>
             <span class="text-[13px] sm:text-base font-bold leading-tight break-keep">타로 3장</span>
@@ -324,10 +324,18 @@
           <button
             type="button"
             data-tab="combined"
-            class="tab-btn col-span-3 flex flex-col items-center justify-center py-3 px-1 rounded-2xl border-2 text-center transition cursor-pointer bg-white text-navy border-gray-200 hover:border-navy/40"
+            class="tab-btn col-span-2 flex flex-col items-center justify-center py-3 px-1 rounded-2xl border-2 text-center transition cursor-pointer bg-white text-navy border-gray-200 hover:border-navy/40"
           >
             <span class="text-[11px] sm:text-xs font-semibold text-gold-dark mb-0.5 whitespace-nowrap">⑤ 통합 편지</span>
             <span class="text-[13px] sm:text-base font-bold leading-tight break-keep">종합 풀이</span>
+          </button>
+          <button
+            type="button"
+            data-tab="newyear"
+            class="tab-btn col-span-2 flex flex-col items-center justify-center py-3 px-1 rounded-2xl border-2 text-center transition cursor-pointer bg-white text-navy border-gray-200 hover:border-navy/40"
+          >
+            <span class="text-[11px] sm:text-xs font-semibold text-gold-dark mb-0.5 whitespace-nowrap">⑥ 2027 신년</span>
+            <span class="text-[13px] sm:text-base font-bold leading-tight break-keep">정미년 운세</span>
           </button>
         </nav>
 
@@ -424,6 +432,20 @@
               <p id="luckyTip" class="text-xs sm:text-sm text-gray-600 leading-relaxed break-keep"></p>
             </div>
           </div>
+
+          <!-- 🐎 2027 신년 운세 바로가기 배너 -->
+          <button
+            id="goToNewYearBtn"
+            type="button"
+            class="w-full text-left rounded-2xl border-2 border-gold/50 bg-gradient-to-r from-navy to-navy-light px-4 sm:px-5 py-4 shadow-sm transition hover:opacity-95 cursor-pointer flex items-center justify-between gap-3"
+          >
+            <span class="min-w-0">
+              <span class="block text-[11px] sm:text-xs font-bold text-gold-light tracking-wide">2027 丁未年 · 붉은 양의 해</span>
+              <span class="block text-base sm:text-lg font-extrabold text-white mt-0.5 break-keep">🐎 2027 신년 운세 미리 보기</span>
+              <span class="block text-[11px] sm:text-xs text-navy-soft opacity-90 mt-0.5 break-keep">내 사주로 보는 총론 · 분야별 · 월별 흐름</span>
+            </span>
+            <span class="shrink-0 text-gold-light font-extrabold text-lg sm:text-xl" aria-hidden="true">→</span>
+          </button>
         </section>
 
         <!-- TAB 2: 인생 사주 (초년·중년·말년 + 4대 전환점, 오프라인 계산) -->
@@ -683,6 +705,16 @@
               </button>
             </div>
           </div>
+        </section>
+
+        <!-- TAB 6: 2027 신년 운세 (丁未年 · 붉은 양의 해, 오프라인 계산) -->
+        <section id="tab-newyear" class="tab-panel hidden space-y-4 animate-fade-in">
+          <!-- Birth summary bar -->
+          <div class="bg-navy-soft rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm sm:text-base">
+            <span id="nyBasisLabel" class="font-bold text-navy"></span>
+            <span class="text-navy/80 font-medium">2027 丁未年 · 붉은 양</span>
+          </div>
+          <div id="newYearContent" class="space-y-4"></div>
         </section>
 
       </div>
@@ -979,6 +1011,7 @@
       renderLifeSajuTab();
       initTarotDeck();
       renderCombinedTab();
+      renderNewYearTab();
     }
 
     birthForm.addEventListener("submit", (e) => {
@@ -1059,6 +1092,9 @@
       }
       if (tabName === "compat") {
         renderCompatTab();
+      }
+      if (tabName === "newyear") {
+        renderNewYearTab();
       }
     }
 
@@ -2199,7 +2235,8 @@
         compose: compose,
         tenGod: tenGod,
         EL_ORDER: EL_ORDER, EL_HANJA: EL_HANJA, EL_COLOR: EL_COLOR, EL_SOFT: EL_SOFT,
-        EL_TRAIT: EL_TRAIT
+        EL_TRAIT: EL_TRAIT,
+        EL_BALANCE: EL_BALANCE, EL_STRONG_TIP: EL_STRONG_TIP
       };
     })();
 
@@ -3072,6 +3109,686 @@
     }
 
     document.addEventListener("DOMContentLoaded", initCompat);
+
+    // =========================================================================
+    // 11. TAB 6: 2027 신년 운세 (丁未年 · 붉은 양의 해 — 내 사주 × 2027 세운, 100% 오프라인 결정론)
+    // =========================================================================
+    var NEWYEAR = (function () {
+      var Y = 2027;
+      var STEMS = ["갑", "을", "병", "정", "무", "기", "경", "신", "임", "계"];
+      var STEMS_H = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+      var BRANCHES_H = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+      var STEM_EL = ["목", "목", "화", "화", "토", "토", "금", "금", "수", "수"];
+      var BRANCH_MAIN = [9, 5, 0, 1, 4, 2, 3, 5, 6, 7, 4, 8];
+      var EL_HANJA = { 목: "木", 화: "火", 토: "土", 금: "金", 수: "水" };
+      var GEN = { 목: "화", 화: "토", 토: "금", 금: "수", 수: "목" };
+      var CTRL = { 목: "토", 화: "금", 토: "수", 금: "목", 수: "화" };
+      var CONTROLLER_OF = { 목: "금", 화: "수", 토: "목", 금: "화", 수: "토" };
+      var GEN_BY = { 화: "목", 토: "화", 금: "토", 수: "금", 목: "수" };
+      var GOD_GROUP = { 비견: "비겁", 겁재: "비겁", 식신: "식상", 상관: "식상", 편재: "재성", 정재: "재성", 편관: "관성", 정관: "관성", 편인: "인성", 정인: "인성" };
+      var GOD_KW = { 비견: "자립심", 겁재: "추진력", 식신: "재능", 상관: "재치", 편재: "기회", 정재: "꾸준함", 편관: "용기", 정관: "명예", 편인: "직관", 정인: "배움" };
+      var GOD_KW2 = { 비견: "동료", 겁재: "경쟁", 식신: "복록", 상관: "표현", 편재: "수완", 정재: "안정", 편관: "책임", 정관: "신뢰", 편인: "전문성", 정인: "포용" };
+      var YUKHAP = [1, 0, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
+      var TRINES = [[8, 0, 4], [11, 3, 7], [2, 6, 10], [5, 9, 1]];
+      var XING = [[2, 5], [5, 8], [2, 8], [1, 10], [10, 7], [1, 7], [0, 3]];
+      var SELF_XING = [4, 6, 9, 11];
+      var PO = [[0, 9], [1, 4], [2, 11], [3, 6], [5, 8], [7, 10]];
+      var HAI = [[0, 7], [1, 6], [2, 5], [3, 4], [8, 11], [9, 10]];
+      var HE5 = [[0, 5], [1, 6], [2, 7], [3, 8], [4, 9]];
+      var S_CHONG = [[0, 6], [1, 7], [2, 8], [3, 9]];
+      var DIR = { 목: "동쪽", 화: "남쪽", 토: "중앙 · 남서쪽", 금: "서쪽", 수: "북쪽" };
+      var NUM = LUCKY.NUM;
+      var PALETTE = LUCKY.PALETTE;
+      var TERM_DAYS = [6, 4, 6, 5, 6, 6, 7, 8, 8, 8, 7, 7];
+      var SLOT_NAME = ["년지", "월지", "일지", "시지"];
+      var SLOT_STEM = ["년간", "월간", "일간", "시간"];
+      var RC = {
+        "吉": { short: "길", long: "길(吉)", bg: "#E3F1E6", fg: "#1F6B43", border: "#9ACDA9" },
+        "平": { short: "평", long: "평(平)", bg: "#EEF2F7", fg: "#1A2B4C", border: "#C3CEDF" },
+        "注意": { short: "주의", long: "주의", bg: "#FBE9D7", fg: "#A2511A", border: "#E9BE95" }
+      };
+
+      var STEM_YEAR = {
+        비견: "천간에 비견(比肩)이 드는 해라, 내 판단과 페이스가 또렷해지고 ‘내 일은 내가 한다’는 자립심이 커집니다. 동료·친구와 나란히 겨루거나 독립적인 일을 시작하기에도 좋은 흐름이에요.",
+        겁재: "천간에 겁재(劫財)가 드는 해라, 밀고 나가는 추진력과 승부욕이 살아나 새 도전에 뛰어들기 좋아요. 다만 경쟁·지출·말다툼도 함께 커질 수 있으니 큰돈이 오가는 일은 한 박자 쉬어 결정하세요.",
+        식신: "천간에 식신(食神)이 드는 해라, 먹고 즐기고 표현하는 기운이 따뜻하게 흘러 하던 일이 한결 여유롭고 낙천적으로 풀립니다. 가진 재능을 나누고 배운 것을 꺼내 보여주기 좋은 해예요.",
+        상관: "천간에 상관(傷官)이 드는 해라, 틀을 깨는 재치와 표현력이 살아나 아이디어·발표·강의처럼 내 생각을 밖으로 꺼내는 일에서 빛이 나요. 다만 날카로운 말이 오해를 부르지 않도록 한 번 더 부드럽게 다듬어 주세요.",
+        편재: "천간에 편재(偏財)가 드는 해라, 넓게 보고 기회를 잡는 사업 수완과 유연한 씀씀이가 살아납니다. 예상하지 못한 수입이나 사람의 기회가 보일 수 있으니 작은 기회도 기록해 두고 살펴보세요.",
+        정재: "천간에 정재(正財)가 드는 해라, 알뜰하고 성실하게 모으는 기운이 흘러 땀 흘린 만큼 차곡차곡 눈에 보이는 결실이 쌓입니다. 큰 욕심보다 한 우물을 꾸준히 가꾸는 태도가 복을 불러요.",
+        편관: "천간에 편관(偏官)이 드는 해라, 카리스마와 책임감이 커지고 위기를 돌파하거나 새 책임을 맡게 될 수 있어요. 다만 압박과 긴장도 함께 오니 내 몫과 남의 몫을 나누고 쉬는 시간을 꼭 챙기세요.",
+        정관: "천간에 정관(正官)이 드는 해라, 질서와 신뢰가 자리를 잡아 맡은 자리에서 평판과 명예가 한 단계 올라갑니다. 규칙을 지키고 문서를 단단히 챙기면 자연스럽게 인정이 따라와요.",
+        편인: "천간에 편인(偏印)이 드는 해라, 남들이 놓치는 것을 먼저 알아보는 직관이 밝아지고 특별한 기술이나 자격을 파고들기 좋아요. 다만 생각이 많아져 마음이 흔들리기 쉬우니 몸을 움직이며 기운을 밖으로 내보내세요.",
+        정인: "천간에 정인(正印)이 드는 해라, 배움과 포용의 기운이 흘러 공부·자격·문서 같은 일에 좋은 결실이 따라옵니다. 주변의 어른·스승·가족의 도움이 들어오기 쉬운 해예요."
+      };
+      var BRANCH_YEAR = {
+        비견: "지지 未(土)의 기운이 비견으로 들어와, 또래·친구와 손잡고 해 보는 일에 힘이 실립니다.",
+        겁재: "지지 未(土)의 기운이 겁재로 들어와, 동료와의 경쟁이나 여럿이 나누는 일에서 기운이 오갑니다.",
+        식신: "지지 未(土)의 기운이 식신으로 들어와, 먹고 나누고 표현하는 소소한 즐거움이 뒷받침됩니다.",
+        상관: "지지 未(土)의 기운이 상관으로 들어와, 재치 있는 표현과 아이디어가 끝까지 살아납니다.",
+        편재: "지지 未(土)의 기운이 편재로 들어와, 넓은 곳에서 기회와 수입의 길을 살펴보게 됩니다.",
+        정재: "지지 未(土)의 기운이 정재로 들어와, 살림과 지출을 알뜰히 챙기는 안정된 바탕이 됩니다.",
+        편관: "지지 未(土)의 기운이 편관으로 들어와, 책임과 압박이 뒤따르는 일이 생길 수 있으니 체력 안배가 필요합니다.",
+        정관: "지지 未(土)의 기운이 정관으로 들어와, 직함·평판·예의와 관련된 좋은 자리가 보입니다.",
+        편인: "지지 未(土)의 기운이 편인으로 들어와, 직관과 전문성이 깊어지는 대신 생각이 많아지기 쉬워요.",
+        정인: "지지 未(土)의 기운이 정인으로 들어와, 배움과 돌봄의 기운이 나를 감싸 마음이 안정됩니다."
+      };
+      var ADVICE_STEM = {
+        비견: "내 길을 가되, 힘들 때는 기댈 줄 아는 지혜를 함께 챙기세요.",
+        겁재: "크게 벌이기보다 지킬 것을 먼저 정하고 움직이세요.",
+        식신: "좋아하는 일을 꾸준히 이어 가면 그것이 올해의 복이 됩니다.",
+        상관: "재치에 따뜻함을 한 스푼 더하면 말이 사람을 살립니다.",
+        편재: "기회가 보일 때 작게라도 기록하고, 한 번 더 따져 본 뒤 움직이세요.",
+        정재: "한 우물을 꾸준히 파고, 수입의 일부는 먼저 떼어 두세요.",
+        편관: "책임을 다하되 혼자 다 지지 말고, 쉬는 시간을 일정처럼 챙기세요.",
+        정관: "바른 길을 묵묵히 가면 신뢰가 올해 가장 큰 자산이 됩니다.",
+        편인: "생각이 깊어질수록 몸을 움직여 기운을 밖으로 꺼내세요.",
+        정인: "배우고 나누는 마음이 좋은 인연과 결실을 불러옵니다."
+      };
+      var TIP_SHORT = {
+        비겁: "동료와 힘을 나누면 수월해요",
+        식상: "재주와 표현을 꺼내 보이기 좋아요",
+        재성: "수입·지출을 꼼꼼히 챙기면 실속이 생겨요",
+        관성: "맡은 일에 책임이 커지니 중심을 잡아요",
+        인성: "배움·문서·자격에 기운이 머물러요"
+      };
+      var REL_SHORT = {
+        합: "일지와 합을 이뤄 인연·협력이 부드러워요",
+        삼합: "일지와 반합을 이뤄 힘이 보태져요",
+        충: "일지와 부딪히니 큰 결정은 천천히",
+        형: "일지와 형이 닿아 말을 한 번 더 부드럽게",
+        해: "일지와 해가 닿아 서운함은 바로 풀어내기",
+        파: "일지와 파가 닿아 약속·서류 한 번 더 확인"
+      };
+
+      function josa(word, withB, withoutB) {
+        var t = String(word);
+        var c = t.charCodeAt(t.length - 1);
+        if (c < 0xAC00 || c > 0xD7A3) return withoutB;
+        return ((c - 0xAC00) % 28) !== 0 ? withB : withoutB;
+      }
+      function hashStr(s) {
+        var h = 2166136261;
+        for (var i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        h ^= h >>> 16;
+        h = Math.imul(h, 2246822507);
+        h ^= h >>> 13;
+        h = Math.imul(h, 3266489909);
+        h ^= h >>> 16;
+        return h >>> 0;
+      }
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+      function pairIn(list, a, b) {
+        for (var i = 0; i < list.length; i++) {
+          if ((list[i][0] === a && list[i][1] === b) || (list[i][0] === b && list[i][1] === a)) return true;
+        }
+        return false;
+      }
+      function hasTrine(a, b) {
+        if (a === b) return false;
+        for (var i = 0; i < TRINES.length; i++) {
+          if (TRINES[i].indexOf(a) >= 0 && TRINES[i].indexOf(b) >= 0) return true;
+        }
+        return false;
+      }
+      // 두 지지 사이의 관계(합>삼합>충... 우선순위: 충 · 육합 · 삼합 · 형 · 파 · 해)
+      function branchRel(a, b) {
+        if (a === (b + 6) % 12) return "충";
+        if (a === YUKHAP[b]) return "합";
+        if (hasTrine(a, b)) return "삼합";
+        if (pairIn(XING, a, b) || (a === b && SELF_XING.indexOf(a) >= 0)) return "형";
+        if (pairIn(PO, a, b)) return "파";
+        if (pairIn(HAI, a, b)) return "해";
+        return null;
+      }
+      function relLabel(type, b) {
+        var bh = BRANCHES_H[b];
+        if (type === "충") return bh + "未 沖";
+        if (type === "합") return bh + "未 六合";
+        if (type === "삼합") return bh + "未 반합 · 木局";
+        if (type === "형") return "未" + bh + " 刑";
+        if (type === "해") return bh + "未 害(원진)";
+        if (type === "파") return bh + "未 破";
+        return "";
+      }
+      function relText(type, slot, b) {
+        var bh = BRANCHES_H[b];
+        if (type === "합") return slot + " " + bh + "가 2027 未와 六合을 이뤄요. 사람과 인연이 부드럽게 맺어지고 일이 조율되는 좋은 합이에요.";
+        if (type === "충") return slot + " " + bh + "가 2027 未와 沖을 이뤄요. " + (slot === "일지" ? "배우자·가정궁" : slot === "년지" ? "성장기·가족의 자리" : slot) + "의 틀이 바뀌거나 옮김·이동 같은 변화가 생기기 쉬우니 큰 결정은 서두르지 마세요.";
+        if (type === "삼합") return slot + " " + bh + "가 2027 未와 반합(亥卯未 木局)을 이뤄요. 배움·성장·새 인연의 기운이 힘을 보태 주는 좋은 결이에요.";
+        if (type === "형") return slot + " " + bh + "가 2027 未와 刑을 이뤄요. 고집과 예민함이 부딪히기 쉬우니 중요한 이야기는 한 박자 쉬어 꺼내세요.";
+        if (type === "해") return slot + " " + bh + "가 2027 未와 害(원진)를 이뤄요. 가까운 사이에 서운함이 쌓이기 쉬우니 감정은 그때그때 부드럽게 풀어 주세요.";
+        if (type === "파") return slot + " " + bh + "가 2027 未와 破를 이뤄요. 약속·서류의 어긋남이 생기지 않게 한 번 더 확인하세요.";
+        return "";
+      }
+
+      function starsOf(p) { return clamp(Math.round(p / 2), 1, 5); }
+
+      function compute(birthKey, res) {
+        var sj = LIFESAJU.calc(res.solar, res.hourIdx, userInfo.gender);
+        var dm = sj.dayMaster, dmEl = STEM_EL[dm];
+        var dayP = sj.pillars[2], dayB = dayP.b;
+        var balanced = sj.maxEl === sj.minEl;
+        var weak = balanced ? [] : sj.weak.slice();
+        var strong = balanced ? [] : sj.strong.slice();
+        function needEl(el) {
+          if (balanced) return 0;
+          if (weak.indexOf(el) >= 0) return 1;
+          if (strong.indexOf(el) >= 0) return -1;
+          return 0;
+        }
+        var gS = LIFESAJU.tenGod(dm, 3);       // 2027 천간 丁(정화)
+        var gB = LIFESAJU.tenGod(dm, BRANCH_MAIN[7]); // 2027 지지 未(기토 본기)
+        var dmShort = STEMS_H[dm] + EL_HANJA[dmEl];
+
+        /* ── 월별(절기 기준 간지) ── */
+        var TONE = { 식신: 0.1, 정재: 0.1, 정관: 0.1, 정인: 0.1, 겁재: -0.1, 상관: -0.1, 편관: -0.1 };
+        var months = [];
+        for (var m = 1; m <= 12; m++) {
+          var mp = LIFESAJU.calc({ y: Y, m: m, d: TERM_DAYS[m - 1] }, null, "none").pillars[1];
+          var mgs = LIFESAJU.tenGod(dm, mp.s);
+          var mgb = LIFESAJU.tenGod(dm, BRANCH_MAIN[mp.b]);
+          var sEl = STEM_EL[mp.s], bEl = STEM_EL[BRANCH_MAIN[mp.b]];
+          var mrel = branchRel(mp.b, dayB);  // 그달 지지 × 내 일지
+          var yrel = branchRel(7, mp.b);     // 2027 未 × 그달 지지
+          var sc = needEl(sEl) * 1.4 + needEl(bEl) * 2.0 + (TONE[mgs] || 0) + (TONE[mgb] || 0);
+          if (mrel === "충") sc -= 1.4; else if (mrel === "합") sc += 1.0; else if (mrel === "삼합") sc += 0.7; else if (mrel === "형") sc -= 0.7; else if (mrel === "해") sc -= 0.6; else if (mrel === "파") sc -= 0.4;
+          if (yrel === "충") sc -= 0.3; else if (yrel === "합") sc += 0.3; else if (yrel === "삼합") sc += 0.2; else if (yrel === "형" || yrel === "해") sc -= 0.3;
+          var drv = null, bestAbs = 0;
+          [[sEl, 1.4], [bEl, 2.0]].forEach(function (pair) {
+            var n = needEl(pair[0]);
+            if (n !== 0 && Math.abs(n * pair[1]) > bestAbs) { bestAbs = Math.abs(n * pair[1]); drv = { el: pair[0], dir: n }; }
+          });
+          months.push({ m: m, s: mp.s, b: mp.b, sk: mp.sk, bk: mp.bk, sh: mp.sh, bh: mp.bh, pillar: mp.sk + mp.bk, pillarH: mp.sh + mp.bh, mgs: mgs, mgb: mgb, gsGroup: GOD_GROUP[mgs], gbGroup: GOD_GROUP[mgb], rel: mrel, relYear: yrel, score: Math.round(sc * 100) / 100, drv: drv, rating: null });
+        }
+        // 길(吉) 최대 5개월 · 주의(注意) 최대 4개월, 나머지는 평(平) — 점수 높은 달부터 결정론적으로
+        var idxs = months.map(function (x, i) { return i; });
+        var byHi = idxs.slice().sort(function (a, b) { return months[b].score - months[a].score || a - b; });
+        var byLo = idxs.slice().sort(function (a, b) { return months[a].score - months[b].score || a - b; });
+        var jiN = 0, caN = 0;
+        byHi.forEach(function (i) { if (jiN < 5 && months[i].score >= 1.3 && !months[i].rating) { months[i].rating = "吉"; jiN++; } });
+        byLo.forEach(function (i) { if (caN < 4 && months[i].score <= -1.3 && !months[i].rating) { months[i].rating = "注意"; caN++; } });
+        months.forEach(function (mo) { if (!mo.rating) mo.rating = "平"; });
+        months.forEach(function (mo) { mo.point = monthPoint(mo); });
+
+        /* ── 반기 흐름 ── */
+        function halfOf(list, title) {
+          var g = 0, p = 0, c = 0, best = list[0], worst = list[0];
+          list.forEach(function (mo) {
+            if (mo.rating === "吉") g++; else if (mo.rating === "注意") c++; else p++;
+            if (mo.score > best.score) best = mo;
+            if (mo.score < worst.score) worst = mo;
+          });
+          var t = "기운이 밝아지는 달 " + g + "개, 무난한 달 " + p + "개, 한 박자 쉬어 갈 달 " + c + "개예요.";
+          var t2 = "가장 힘을 실어 주는 달은 " + best.m + "월(" + best.pillar + ")";
+          if (c > 0 || worst.score < -0.3) t2 += ", 가장 조심할 달은 " + worst.m + "월(" + worst.pillar + ")";
+          t2 += "이에요.";
+          return { title: title, g: g, p: p, c: c, best: best.m, worst: worst.m, text: t + " " + t2 };
+        }
+        var halves = [halfOf(months.slice(0, 6), "상반기 · 1~6월"), halfOf(months.slice(6, 12), "하반기 · 7~12월")];
+
+        /* ── 합·충·형·파·해 (일지 → 년지 → 월지 → 시지 순) ── */
+        var rels = [];
+        var relOrder = [2, 0, 1, 3];
+        var hasMao = false, hasHai = false;
+        for (var k = 0; k < 4; k++) {
+          var Pk = sj.pillars[k];
+          if (!Pk) continue;
+          if (Pk.b === 3) hasMao = true;
+          if (Pk.b === 11) hasHai = true;
+        }
+        for (var k1 = 0; k1 < relOrder.length; k1++) {
+          var i1 = relOrder[k1], P1 = sj.pillars[i1];
+          if (!P1) continue;
+          var t1 = branchRel(7, P1.b);
+          if (!t1) continue;
+          rels.push({ slot: SLOT_NAME[i1], branch: P1.b, type: t1, label: relLabel(t1, P1.b), text: relText(t1, SLOT_NAME[i1], P1.b), neg: (t1 === "충" || t1 === "형" || t1 === "해" || t1 === "파") });
+        }
+        for (var k2 = 0; k2 < 4; k2++) {
+          if (k2 === 2) continue; // 일간(나)은 십신으로 따로 봄
+          var P2 = sj.pillars[k2];
+          if (!P2) continue;
+          if (pairIn(HE5, 3, P2.s)) rels.push({ slot: SLOT_STEM[k2], branch: -1, type: "천간합", label: "丁" + STEMS_H[P2.s] + " 合", text: "세운 천간 丁과 " + SLOT_STEM[k2] + " " + STEMS_H[P2.s] + "이 丁壬 合을 이뤄요. 주변의 도움이나 협력이 자연스럽게 들어오는 해예요.", neg: false });
+          else if (pairIn(S_CHONG, 3, P2.s)) rels.push({ slot: SLOT_STEM[k2], branch: -1, type: "천간충", label: "丁" + STEMS_H[P2.s] + " 沖", text: "세운 천간 丁과 " + SLOT_STEM[k2] + " " + STEMS_H[P2.s] + "이 丁癸 沖을 이뤄요. 말과 문서에서 오해가 생기지 않게 한 번 더 확인하는 습관이 힘이 돼요.", neg: true });
+        }
+        var trineFull = hasMao && hasHai;
+        var relDay = branchRel(7, dayB);
+        var relYear = branchRel(7, sj.pillars[0].b);
+
+        /* ── 총론 ── */
+        var intro = "2027년은 丁未(정미)년, 붉은 양의 해예요. 천간 丁(정화)은 내 일간 " + dmShort + "에는 " + gS + ", 지지 未(미토)는 " + gB + "에 해당해요.";
+        var summary = intro + " " + STEM_YEAR[gS] + " " + BRANCH_YEAR[gB];
+
+        var kws = [];
+        [GOD_KW[gS], GOD_KW2[gS], GOD_KW[gB], GOD_KW2[gB]].forEach(function (w) {
+          if (kws.indexOf(w) < 0 && kws.length < 3) kws.push(w);
+        });
+        var relKw = null;
+        if (relDay === "합") relKw = "인연"; else if (relDay === "삼합") relKw = "성장"; else if (relDay === "충") relKw = "변화"; else if (relDay === "형") relKw = "정돈"; else if (relDay === "해") relKw = "마음돌봄";
+        if (kws.length < 3 && relKw && kws.indexOf(relKw) < 0) kws.push(relKw);
+        ["균형", "도약"].forEach(function (w) { if (kws.length < 3 && kws.indexOf(w) < 0) kws.push(w); });
+
+        /* ── 종합 점수 (60~95, 결정론) ── */
+        var goodN = 0, cautionN = 0;
+        months.forEach(function (mo) { if (mo.rating === "吉") goodN++; else if (mo.rating === "注意") cautionN++; });
+        var sc0 = 72 + (hashStr("ny2027score|" + birthKey) % 11) + goodN * 1.3 - cautionN * 1.5;
+        if (relDay === "합") sc0 += 2; else if (relDay === "삼합") sc0 += 1; else if (relDay === "충") sc0 -= 3; else if (relDay === "해") sc0 -= 1.5; else if (relDay === "형") sc0 -= 1.5; else if (relDay === "파") sc0 -= 0.5;
+        if (trineFull) sc0 += 1.5;
+        var score = clamp(Math.round(sc0), 60, 95);
+
+        /* ── 분야별 ── */
+        var ctx = { sj: sj, dm: dm, dmEl: dmEl, gS: gS, gB: gB, grS: GOD_GROUP[gS], grB: GOD_GROUP[gB], needEl: needEl, relDay: relDay, relYear: relYear, dayB: dayB, weak: weak, strong: strong, balanced: balanced };
+        var fields = buildFields(ctx);
+
+        /* ── 개운 팁 ── */
+        var luck = luckOf(birthKey, dmEl, weak, strong, balanced);
+
+        return {
+          dm: dm, dmLabel: dmShort, dmEl: dmEl, gS: gS, gB: gB, grS: GOD_GROUP[gS], grB: GOD_GROUP[gB],
+          score: score, keywords: kws, summary: summary, intro: intro,
+          rels: rels, relDay: relDay, relYear: relYear, trineFull: trineFull,
+          advice: ADVICE_STEM[gS], fields: fields, halves: halves, months: months, luck: luck,
+          weak: weak, strong: strong, balanced: balanced, sj: sj
+        };
+      }
+
+      function monthPoint(mo) {
+        var lead;
+        if (mo.rating === "吉") {
+          if (mo.drv && mo.drv.dir > 0) lead = "부족한 " + mo.drv.el + "(" + EL_HANJA[mo.drv.el] + ") 기운을 채우는 달";
+          else lead = "일지와 어울려 흐름이 밝아지는 달";
+        } else if (mo.rating === "注意") {
+          if (mo.drv && mo.drv.dir < 0) lead = "넘치는 " + mo.drv.el + "(" + EL_HANJA[mo.drv.el] + ") 기운, 한 박자 쉬어 가는 달";
+          else lead = "기운이 무겁게 느껴질 수 있어 쉬어 가는 달";
+        } else {
+          lead = "무난한 흐름, 내 페이스 지키기";
+        }
+        var act;
+        if (mo.rel === "합" || mo.rel === "삼합") act = (mo.rating === "注意") ? TIP_SHORT[mo.gsGroup] : REL_SHORT[mo.rel];
+        else if (mo.rel && mo.rel !== "합") act = (mo.rating === "吉" ? "다만 " : "") + REL_SHORT[mo.rel];
+        else act = TIP_SHORT[mo.gsGroup];
+        return lead + " · " + act;
+      }
+
+      function buildFields(ctx) {
+        var dm = ctx.dm, dmEl = ctx.dmEl, gS = ctx.gS, gB = ctx.gB, grS = ctx.grS, grB = ctx.grB;
+        var needEl = ctx.needEl, relDay = ctx.relDay, balanced = ctx.balanced, weak = ctx.weak, strong = ctx.strong;
+        var EL = EL_HANJA;
+        var out = [];
+
+        /* 1. 재물·금전운 */
+        var finEl = CTRL[dmEl];
+        var p1 = 4;
+        p1 += { 재성: 2.2, 식상: 1.4, 관성: 0.5, 인성: 0.5, 비겁: -0.9 }[grS];
+        p1 += { 재성: 1.4, 식상: 0.7, 관성: 0.4, 인성: 0.4, 비겁: -0.9 }[grB];
+        if (needEl(finEl) > 0) p1 += 1.0; else if (needEl(finEl) < 0) p1 -= 0.8;
+        if (relDay === "합" || relDay === "삼합") p1 += 0.4; else if (relDay) p1 -= 0.4;
+        p1 = clamp(p1, 1, 10);
+        var f1 = { icon: "💰", title: "재물·금전운", stars: starsOf(p1), lines: [] };
+        f1.lines.push({
+          편재: "천간에 편재(偏財)가 드는 해라, 넓게 보고 기회를 잡는 수완이 살아나요. 예상하지 못한 수입원이나 새 기회가 눈에 들어올 수 있어요.",
+          정재: "천간에 정재(正財)가 드는 해라, 알뜰하고 성실하게 모으는 기운이 흘러요. 땀 흘린 만큼 차곡차곡 눈에 보이는 결실이 쌓입니다.",
+          식신: "천간에 식신(食神)이 드는 해라, 좋아하는 일을 즐기며 재주를 펼치면 그것이 수입으로 이어져요.",
+          상관: "천간에 상관(傷官)이 드는 해라, 재치와 아이디어가 살아나 새로운 수입의 길이 보여요.",
+          정관: "천간에 정관(正官)이 드는 해라, 안정된 자리와 신뢰가 소득의 바탕이 돼요.",
+          편관: "천간에 편관(偏官)이 드는 해라, 책임이 커지는 만큼 버는 힘도 강해지지만 지출도 함께 늘기 쉬워요.",
+          정인: "천간에 정인(正印)이 드는 해라, 배움·자격·문서 같은 밑천에 돈이 쓰이고 다시 돌아와요.",
+          편인: "천간에 편인(偏印)이 드는 해라, 전문 기술이나 특별한 자격에 투자한 만큼 뜻밖의 소득으로 돌아올 수 있어요.",
+          비견: "천간에 비견(比肩)이 드는 해라, 내 힘으로 버는 힘은 좋지만 씀씀이도 함께 커지기 쉬워요.",
+          겁재: "천간에 겁재(劫財)가 드는 해라, 경쟁·동업·충동적인 지출에서 돈이 새지 않게 주의하세요."
+        }[gS]);
+        f1.lines.push({
+          재성: "지지의 " + gB + " 기운이 뒤를 받쳐, 보이지 않던 수입원이나 아끼는 습관에서 실속이 생깁니다.",
+          식상: "지지의 " + gB + " 기운이 재주를 거들어, 아이디어와 손재주가 생활비를 보태 줍니다.",
+          관성: "지지의 " + gB + " 기운이 돈을 관리하는 규율을 더해, 가계부·자동이체 정리가 효과를 봅니다.",
+          인성: "지지의 " + gB + " 기운이 안정과 저축을 도와, 모아 둔 돈이 든든한 버팀목이 됩니다.",
+          비겁: "지지의 " + gB + " 기운이 지출과 경쟁을 부추기니, 동업·보증·충동결제는 한 번 더 점검하세요."
+        }[grB]);
+        if (needEl(finEl) > 0) f1.lines.push("올해는 부족한 " + finEl + "(" + EL[finEl] + ") 기운을 의식적으로 채우면 재물의 그릇이 넓어져요. 수입의 일부를 먼저 떼어 두는 습관이 특히 힘이 됩니다.");
+        else if (needEl(finEl) < 0) f1.lines.push("재물 기운이 이미 넘치는 해라, 큰 투자보다 지키는 데 집중하고 지출의 우선순위를 정해 두면 좋아요.");
+        else f1.lines.push("수입의 10%를 먼저 떼어 두는 습관이 올해의 복을 오래 지켜 줍니다. 큰 지출은 하루 묵혀 결정하세요.");
+        out.push(f1);
+
+        /* 2. 일·학업·성취운 */
+        var gwanEl = CONTROLLER_OF[dmEl], inEl = GEN_BY[dmEl];
+        var p2 = 4;
+        p2 += { 관성: 2.0, 인성: 2.0, 식상: 1.4, 재성: 0.5, 비겁: 0.2 }[grS];
+        p2 += { 관성: 1.2, 인성: 1.2, 식상: 0.7, 재성: 0.3, 비겁: 0.1 }[grB];
+        if (needEl(gwanEl) > 0) p2 += 0.8; else if (needEl(gwanEl) < 0) p2 -= 0.6;
+        if (needEl(inEl) > 0) p2 += 0.6; else if (needEl(inEl) < 0) p2 -= 0.4;
+        if (relDay === "합" || relDay === "삼합") p2 += 0.3; else if (relDay) p2 -= 0.3;
+        p2 = clamp(p2, 1, 10);
+        var f2 = { icon: "🧭", title: "일·학업·성취운", stars: starsOf(p2), lines: [] };
+        f2.lines.push({
+          정관: "천간에 정관(正官)이 드는 해라, 맡은 자리에서 신뢰와 평판이 한 단계 올라갑니다.",
+          편관: "천간에 편관(偏官)이 드는 해라, 책임 있는 자리나 새 도전이 주어지고 위기를 돌파하는 힘이 생겨요.",
+          정인: "천간에 정인(正印)이 드는 해라, 공부·자격·문서에 좋은 결실이 따라오는 배움의 해예요.",
+          편인: "천간에 편인(偏印)이 드는 해라, 남다른 직관과 전문 기술이 깊어지는 해예요.",
+          식신: "천간에 식신(食神)이 드는 해라, 하던 일이 여유롭고 즐겁게 풀리며 꾸준함이 성과로 쌓여요.",
+          상관: "천간에 상관(傷官)이 드는 해라, 기획·발표·강의처럼 내 생각을 표현하는 일에서 빛이 나요.",
+          정재: "천간에 정재(正財)가 드는 해라, 맡은 일을 성실히 해내는 것이 가장 큰 성취가 돼요.",
+          편재: "천간에 편재(偏財)가 드는 해라, 일의 판을 넓히거나 새 분야를 기웃거리기 좋은 해예요.",
+          비견: "천간에 비견(比肩)이 드는 해라, 내 일은 내가 한다는 자립심이 커지고 독립을 준비하기 좋아요.",
+          겁재: "천간에 겁재(劫財)가 드는 해라, 승부욕이 살아나 도전엔 좋지만 무리한 확장은 삼가세요."
+        }[gS]);
+        f2.lines.push({
+          관성: "지지의 " + gB + " 기운이 규율과 책임을 더해, 꾸준한 실적이 기록으로 남습니다.",
+          인성: "지지의 " + gB + " 기운이 배움을 도와, 자격증·강의·문서 같은 결실이 잘 맺힙니다.",
+          식상: "지지의 " + gB + " 기운이 표현력을 살려, 가르치고 알리는 일에서 보람을 느낍니다.",
+          재성: "지지의 " + gB + " 기운이 현실 감각을 더해, 계획이 결과로 확인되는 해가 됩니다.",
+          비겁: "지지의 " + gB + " 기운이 동료와의 선의의 경쟁을 불러, 함께 배우며 성장하게 합니다."
+        }[grB]);
+        if (needEl(gwanEl) > 0) f2.lines.push("올해는 부족한 " + gwanEl + "(" + EL[gwanEl] + ") 기운(관성)을 채우는 것이 성취의 열쇠예요. 맡은 일을 끝까지 마무리하고 기록으로 남기세요.");
+        else if (needEl(inEl) > 0) f2.lines.push("부족한 " + inEl + "(" + EL[inEl] + ") 기운(인성)을 채우면 배움과 자격이 든든한 밑천이 됩니다. 배운 것을 작게라도 써 보세요.");
+        else if (!balanced && (needEl(gwanEl) < 0 || needEl(inEl) < 0)) f2.lines.push("기운이 넘치는 부분은 한 박자 쉬어 가며, 새 일을 벌이기보다 하나를 깊게 파는 데 집중하면 좋아요.");
+        else f2.lines.push("배운 것을 작게라도 바로 써 보는 사람이 올해 성취를 가져갑니다.");
+        out.push(f2);
+
+        /* 3. 인간관계·가정운 */
+        var p3 = 4;
+        p3 += { 인성: 1.4, 식상: 1.1, 비겁: 0.8, 관성: 0.5, 재성: 0.2 }[grS];
+        p3 += { 인성: 0.9, 식상: 0.8, 비겁: 0.6, 관성: 0.3, 재성: 0.1 }[grB];
+        p3 += ({ 합: 1.6, 삼합: 1.1, 해: -1.3, 충: -1.5, 형: -1.0, 파: -0.6 }[relDay] || 0);
+        if (ctx.relYear) p3 += ({ 합: 0.5, 삼합: 0.4, 해: -0.4, 충: -0.5, 형: -0.4, 파: -0.2 }[ctx.relYear] || 0);
+        p3 = clamp(p3, 1, 10);
+        var f3 = { icon: "🤝", title: "인간관계·가정운", stars: starsOf(p3), lines: [] };
+        var dayH = BRANCHES_H[ctx.dayB];
+        var relLine;
+        if (relDay === "합") relLine = "일지 " + dayH + "가 2027 未와 六合을 이뤄요. 사람·인연이 부드럽게 맺어지고 가정에 온기가 도는 해예요.";
+        else if (relDay === "삼합") relLine = "일지 " + dayH + "가 未와 반합(三合)을 이뤄요. 배움·성장을 함께하는 좋은 인연이 곁에 머무는 해예요.";
+        else if (relDay === "충") relLine = "일지 " + dayH + "가 2027 未와 沖을 이뤄요. 가정·배우자궁의 틀이 바뀌거나 옮김·이동 같은 변화가 생기기 쉬우니 큰 결정은 대화로 천천히 풀어 가세요.";
+        else if (relDay === "형") relLine = "일지 " + dayH + "가 2027 未와 刑을 이뤄요. 고집과 예민함이 부딪히기 쉬우니 말의 온도를 한 단계 낮추면 관계가 편안해집니다.";
+        else if (relDay === "해") relLine = "일지 " + dayH + "가 2027 未와 害(원진)를 이뤄요. 가까운 사이에 서운함이 쌓이기 쉬우니 작은 감정도 그때그때 부드럽게 꺼내 놓으세요.";
+        else if (relDay === "파") relLine = "일지 " + dayH + "가 2027 未와 破를 이뤄요. 약속이나 서류에서 어긋남이 생기지 않게 한 번 더 확인하세요.";
+        else relLine = "일지 " + dayH + "는 2027 未와 특별한 충·합 없이 무난하게 지나가요. 관계는 큰 기복 없이 잔잔한 흐름을 이어 갑니다.";
+        f3.lines.push(relLine);
+        f3.lines.push({
+          인성: "천간의 " + gS + " 기운은 포용과 돌봄이라, 가족과 주변을 품어 주는 자리에서 신뢰가 깊어져요.",
+          식상: "천간의 " + gS + " 기운은 표현과 다정함이라, 고마운 마음을 말로 꺼낼수록 사이가 가까워져요.",
+          비겁: "천간의 " + gS + " 기운은 동료의 기운이라, 모임이나 함께 하는 일에서 즐거운 인연이 생겨요.",
+          관성: "천간의 " + gS + " 기운은 책임과 예의라, 가정에서의 역할이 커지는 만큼 혼자 감당하지 않게 나누세요.",
+          재성: "천간의 " + gS + " 기운은 살림과 현실이라, 가족과 돈 이야기를 솔직히 나누면 오히려 사이가 돈독해져요."
+        }[grS]);
+        f3.lines.push({
+          식상: "올해는 고마운 마음과 서운한 마음을 둘 다 말로 표현해 보세요. 표현이 관계의 온도를 지켜 줍니다.",
+          인성: "어른·스승·가족의 도움이 들어오기 쉬운 해라, 도움을 자연스럽게 받아들이는 것도 관계의 지혜예요.",
+          비겁: "친구·동료와의 선의의 경쟁은 약이 되지만, 비교로 흐르지 않게 내 페이스를 기억하세요.",
+          관성: "책임감이 강해지니 집안일과 역할을 목록으로 나눠 두면 서운함이 줄어듭니다.",
+          재성: "바쁜 일정 속에서도 가족과 함께하는 저녁 한 끼를 지켜 주세요. 그 시간이 한 해를 든든하게 받쳐 줍니다."
+        }[grB]);
+        out.push(f3);
+
+        /* 4. 건강·컨디션운 */
+        var p4 = 5;
+        var nFire = needEl("화"), nEarth = needEl("토");
+        if (balanced) p4 += 0.6;
+        else p4 += (nFire < 0 ? -1.0 : nFire > 0 ? 0.4 : 0) + (nEarth < 0 ? -1.0 : nEarth > 0 ? 0.4 : 0);
+        p4 += { 인성: 0.8, 식상: 0.6, 비겁: 0.2, 재성: 0.0, 관성: -0.9 }[grS];
+        p4 += { 인성: 0.5, 식상: 0.4, 비겁: 0.1, 재성: -0.1, 관성: -0.6 }[grB];
+        if (relDay === "충") p4 -= 0.7; else if (relDay === "해") p4 -= 0.5; else if (relDay === "형") p4 -= 0.4; else if (relDay === "합") p4 += 0.3;
+        p4 = clamp(p4, 1, 10);
+        var f4 = { icon: "🌿", title: "건강·컨디션운", stars: starsOf(p4), lines: [] };
+        if (nFire < 0 && nEarth < 0) f4.lines.push("2027년은 丁(火)·未(土) 기운이 두터운 해라, 이미 넘치는 火·土 기운이 더해지면 열이 오르거나 속이 답답해지기 쉬워요. 물을 자주 마시고 저녁은 가볍게, 잠은 조금 일찍 자요.");
+        else if (nFire < 0) f4.lines.push("2027년은 丁(火) 기운이 두터운 해라, 넘치는 火 기운이 더해지면 열이 오르거나 가슴이 답답해지기 쉬워요. 물을 자주 마시고 늦은 밤 매운 음식·술은 줄여 주세요.");
+        else if (nEarth < 0) f4.lines.push("2027년은 未(土) 기운이 두터운 해라, 넘치는 土 기운이 더해지면 소화가 더디거나 몸이 무겁게 느껴지기 쉬워요. 식사는 규칙적으로, 저녁은 가볍게 드세요.");
+        else if (nFire > 0 && nEarth > 0) f4.lines.push("부족한 火·土 기운을 2027년의 丁·未가 알맞게 채워 주어, 기력과 체온이 한결 오르는 해예요. 햇볕을 쬐며 몸을 움직이면 컨디션이 좋아집니다.");
+        else if (nFire > 0) f4.lines.push("부족한 火 기운을 2027년 丁의 정화가 채워 주어, 기력과 체온이 한결 오르는 해예요. 햇볕을 쬐며 가볍게 걷는 것만으로 컨디션이 좋아집니다.");
+        else if (nEarth > 0) f4.lines.push("부족한 土 기운을 2027년 未의 미토가 채워 주어, 속이 편안하고 체력이 든든해지는 해예요. 규칙적인 식사가 그대로 보약이 됩니다.");
+        else if (balanced) f4.lines.push("오행이 고르게 균형을 이뤄 큰 기복 없이 컨디션을 지킬 수 있는 해예요. 규칙적인 식사와 수면이 그대로 보약이 됩니다.");
+        else f4.lines.push("2027년의 火·土 기운이 내 사주와 무난하게 어울려, 큰 기복 없이 컨디션을 지킬 수 있는 해예요.");
+        f4.lines.push({
+          관성: "천간의 " + gS + " 기운은 책임과 압박이라, 어깨·목의 긴장과 수면 부족이 오기 쉬워요. 일정 사이에 5분 스트레칭을 넣어 주세요.",
+          인성: "천간의 " + gS + " 기운은 쉼과 회복이라, 충분히 자고 조용히 생각을 정리하는 시간이 몸을 회복시켜 줍니다.",
+          식상: "천간의 " + gS + " 기운은 활동과 표현이라, 기분 좋게 몸을 움직이는 운동이 가장 좋은 약이 돼요.",
+          재성: "천간의 " + gS + " 기운은 현실과 바쁨이라, 식사 시간을 거르지 말고 과식·야식을 줄이면 속이 편안해집니다.",
+          비겁: "천간의 " + gS + " 기운은 기운 넘침이라, 무리한 운동보다 적당히 땀을 흘리는 정도가 알맞아요."
+        }[grS]);
+        if (!balanced && strong.length) {
+          f4.lines.push(LIFESAJU.EL_STRONG_TIP[strong[0]] + (weak.length ? " 부족한 " + weak[0] + " 기운은 " + LIFESAJU.EL_BALANCE[weak[0]] : ""));
+        } else {
+          f4.lines.push("몸이 보내는 작은 신호를 한 번 더 살펴 주세요. 규칙적인 수면과 산책이 한 해의 컨디션을 지켜 줍니다.");
+        }
+        out.push(f4);
+
+        return out;
+      }
+
+      function luckOf(birthKey, dmEl, weak, strong, balanced) {
+        var el;
+        if (!balanced && weak.length) el = weak[hashStr("ny2027e|" + birthKey) % weak.length];
+        else el = GEN_BY[dmEl];
+        var nums = NUM[el];
+        var pal = PALETTE[el];
+        var color = pal[hashStr("ny2027c|" + birthKey + "|" + el) % pal.length];
+        var subEl = GEN_BY[el];
+        var subPal = PALETTE[subEl];
+        var subColor = subPal[hashStr("ny2027s|" + birthKey + "|" + el) % subPal.length];
+        var elReason = (!balanced && weak.length) ? "사주에서 부족해 채워 주면 좋은 기운" : "오행이 고르게 균형을 이뤄 일간을 도와주는 기운";
+        var tip = LIFESAJU.EL_BALANCE[el] + " 2027년에는 " + color.name + " 소품이나 " + DIR[el] + " 방향의 자리·산책길을 가볍게 곁에 두어 보세요. 행운 숫자 " + nums[0] + "·" + nums[1] + "은 기억하기 쉬운 번호나 시간 선택에 살짝 얹어 보세요.";
+        return { el: el, numbers: nums, numCaption: el + "(" + EL_HANJA[el] + ")의 생수 " + nums[0] + " · 성수 " + nums[1], color: color, subEl: subEl, subColor: subColor, dir: DIR[el], elReason: elReason, tip: tip };
+      }
+
+      function buildHTML(o) {
+        var h = "";
+        /* ── 1. 총론 카드 ── */
+        h += '<section class="bg-white rounded-2xl border-2 border-gold/50 shadow-sm overflow-hidden">';
+        h += '<div class="bg-gradient-to-r from-navy to-navy-light px-4 sm:px-5 py-5 text-center">';
+        h += '<div class="text-[11px] sm:text-xs font-bold text-gold-light tracking-widest">2027 丁未年 · 붉은 양의 해</div>';
+        h += '<h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">2027 신년 운세</h2>';
+        h += '<div class="text-xs sm:text-sm text-navy-soft mt-1">내 사주 일간 ' + o.dmLabel + ' × 정미년 세운</div>';
+        h += '<div class="mt-3 inline-flex items-baseline justify-center gap-1.5 bg-white/10 border border-gold/40 rounded-2xl px-5 py-2">';
+        h += '<span class="text-[11px] sm:text-xs font-bold text-gold-light">종합 점수</span>';
+        h += '<span id="nyScore" class="text-3xl font-extrabold text-gold-light leading-none">' + o.score + '</span>';
+        h += '<span class="text-xs font-bold text-gold-light/80">/ 100</span></div>';
+        h += '</div>';
+        h += '<div class="p-4 sm:p-5 space-y-4">';
+        h += '<div class="grid grid-cols-2 gap-2">';
+        h += '<div class="rounded-xl bg-gold-soft/70 border border-gold/40 px-2 py-3 text-center">' +
+             '<div class="text-[11px] sm:text-xs font-bold text-gold-dark">세운 천간 · 丁(정화)</div>' +
+             '<div id="nyStemGod" class="text-xl font-extrabold text-navy mt-0.5">' + o.gS + '</div></div>';
+        h += '<div class="rounded-xl bg-navy-soft/70 border border-navy/15 px-2 py-3 text-center">' +
+             '<div class="text-[11px] sm:text-xs font-bold text-navy/70">세운 지지 · 未(미토)</div>' +
+             '<div id="nyBranchGod" class="text-xl font-extrabold text-navy mt-0.5">' + o.gB + '</div></div>';
+        h += '</div>';
+        h += '<div class="flex items-center gap-1.5 flex-wrap">' +
+             '<span class="text-xs font-bold text-gold-dark mr-0.5">올해의 키워드</span>' +
+             o.keywords.map(function (k) { return '<span class="px-2.5 py-1 rounded-lg bg-navy text-gold-light text-[13px] sm:text-sm font-bold">#' + k + '</span>'; }).join("") +
+             '</div>';
+        h += '<div class="space-y-2"><h3 class="text-base sm:text-lg font-extrabold text-navy flex items-center gap-1.5"><span class="text-gold-dark">✦</span> 2027 세운 총론</h3>' +
+             '<p id="nySummary" class="text-[15px] sm:text-base text-gray-800 leading-8 break-keep">' + o.summary + '</p></div>';
+        h += '<div id="nyRelations" class="bg-navy-soft/60 rounded-xl p-3.5 border border-navy/10 space-y-2">' +
+             '<div class="text-xs sm:text-sm font-bold text-navy">내 사주와 2027 未의 합·충·형·해</div>';
+        if (o.rels.length) {
+          h += o.rels.map(function (r) {
+            var st = r.neg ? 'background:#FBE9D7;color:#A2511A;border-color:#E9BE95' : 'background:#E3F1E6;color:#1F6B43;border-color:#9ACDA9';
+            return '<div class="space-y-1"><span class="inline-block text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-md border" style="' + st + '">' + r.slot + ' · ' + r.label + '</span>' +
+              '<p class="text-[13px] sm:text-sm text-navy leading-relaxed break-keep">' + r.text + '</p></div>';
+          }).join("");
+        } else {
+          h += '<p class="text-[13px] sm:text-sm text-navy leading-relaxed break-keep">일지·년지 어디에도 특별한 충·합·형·해가 없어, 큰 기복 없이 무난하게 지나가는 해예요.</p>';
+        }
+        if (o.trineFull) h += '<p class="text-[13px] sm:text-sm text-navy leading-relaxed break-keep">사주에 亥와 卯가 함께 있어 未와 <b>亥卯未 三合 木局</b>이 완성돼요. 배움·성장·새 인연의 기운이 한층 또렷해지는 해예요.</p>';
+        h += '</div>';
+        h += '<p class="text-[11px] sm:text-xs text-gray-600 leading-relaxed break-keep">사주 세운(歲運)은 입춘(2027년 2월 4일경)부터 2027 丁未년으로 바뀝니다. 그 전까지는 丙午년의 기운이 남아 있어요.</p>';
+        h += '<div class="bg-gold-soft/60 rounded-xl p-3.5 border-l-4 border-gold">' +
+             '<div class="text-[11px] sm:text-xs font-bold text-gold-dark mb-1">2027년 한 줄 조언</div>' +
+             '<p id="nyAdvice" class="text-[15px] sm:text-base font-semibold text-navy leading-relaxed break-keep">' + o.advice + '</p></div>';
+        h += '</div></section>';
+
+        /* ── 2. 분야별 신년 운세 ── */
+        h += '<section class="space-y-3"><h2 class="px-1 text-lg sm:text-xl font-extrabold text-navy flex items-center gap-2"><span class="text-gold-dark">✦</span> 분야별 신년 운세</h2>';
+        o.fields.forEach(function (f) {
+          var dots = "●●●●●".slice(0, f.stars) + "○○○○○".slice(0, 5 - f.stars);
+          h += '<div class="bg-white rounded-2xl border-2 border-navy/10 shadow-sm p-4 space-y-2.5">' +
+               '<div class="flex items-center justify-between gap-2">' +
+                 '<h3 class="text-base sm:text-lg font-extrabold text-navy flex items-center gap-1.5"><span>' + f.icon + '</span>' + f.title + '</h3>' +
+                 '<span class="text-sm sm:text-base tracking-tight text-gold-dark whitespace-nowrap" aria-label="5점 만점에 ' + f.stars + '점">' + dots + '</span>' +
+               '</div>' +
+               f.lines.map(function (l) { return '<p class="text-[14px] sm:text-[15px] text-gray-800 leading-7 break-keep">' + l + '</p>'; }).join("") +
+               '</div>';
+        });
+        h += '</section>';
+
+        /* ── 3. 상·하반기 + 월별 ── */
+        h += '<section class="space-y-3"><h2 class="px-1 text-lg sm:text-xl font-extrabold text-navy flex items-center gap-2"><span class="text-gold-dark">✦</span> 상·하반기 흐름</h2>';
+        o.halves.forEach(function (hf) {
+          h += '<div class="bg-white rounded-2xl border-2 border-navy/10 shadow-sm p-4 space-y-2">' +
+               '<div class="flex items-center gap-1.5 flex-wrap">' +
+                 '<h3 class="text-base sm:text-lg font-extrabold text-navy mr-auto">' + hf.title + '</h3>' +
+                 '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md" style="background:#E3F1E6;color:#1F6B43">길 ' + hf.g + '</span>' +
+                 '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md" style="background:#EEF2F7;color:#1A2B4C">평 ' + hf.p + '</span>' +
+                 '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md" style="background:#FBE9D7;color:#A2511A">주의 ' + hf.c + '</span>' +
+               '</div>' +
+               '<p class="text-[14px] sm:text-[15px] text-gray-800 leading-7 break-keep">' + hf.text + '</p></div>';
+        });
+        h += '<h2 class="px-1 text-lg sm:text-xl font-extrabold text-navy flex items-center gap-2 pt-1"><span class="text-gold-dark">✦</span> 월별 한눈에 보기</h2>';
+        h += '<div id="nyMonthStrip" class="grid grid-cols-6 gap-1 sm:gap-1.5">';
+        o.months.forEach(function (mo) {
+          var c = RC[mo.rating];
+          h += '<div class="rounded-lg px-0.5 py-1.5 text-center border" style="background:' + c.bg + ';border-color:' + c.border + '">' +
+               '<div class="text-[11px] sm:text-xs font-extrabold leading-none" style="color:' + c.fg + '">' + mo.m + '월</div>' +
+               '<div class="text-[10px] sm:text-[11px] font-bold mt-1 leading-none" style="color:' + c.fg + '">' + c.short + '</div></div>';
+        });
+        h += '</div>';
+        h += '<div id="nyMonthList" class="space-y-1.5">';
+        o.months.forEach(function (mo) {
+          var c = RC[mo.rating];
+          h += '<div data-month="' + mo.m + '" class="ny-month-row bg-white rounded-xl border border-navy/10 px-3 py-2.5 flex items-start gap-2.5">' +
+               '<div class="w-11 shrink-0 text-center">' +
+                 '<div class="text-base sm:text-lg font-extrabold text-navy leading-none">' + mo.m + '월</div>' +
+                 '<div class="text-[10px] sm:text-[11px] text-gray-500 font-bold mt-1 leading-none">' + mo.pillar + '</div>' +
+               '</div>' +
+               '<div class="flex-1 min-w-0 space-y-1">' +
+                 '<div class="flex items-center gap-1.5 flex-wrap">' +
+                   '<span class="ny-badge text-[11px] font-extrabold px-1.5 py-0.5 rounded-md" style="background:' + c.bg + ';color:' + c.fg + '">' + c.long + '</span>' +
+                   '<span class="ny-gods text-[11px] sm:text-xs font-bold text-navy/70">월간 ' + mo.mgs + ' · 월지 ' + mo.mgb + '</span>' +
+                 '</div>' +
+                 '<div class="ny-point text-[13px] sm:text-sm text-gray-800 leading-snug break-keep">' + mo.point + '</div>' +
+               '</div></div>';
+        });
+        h += '</div>';
+        h += '<p class="text-[11px] sm:text-xs text-gray-600 leading-relaxed break-keep px-1">월별 간지는 절기(입춘·경칩 등 매월 6일경) 기준이라 달력 월 초순은 이전 달 기운이 조금 섞입니다. 월간은 그달 천간, 월지는 그달 지지의 십신이에요.</p></section>';
+
+        /* ── 4. 2027 개운 팁 ── */
+        var lk = o.luck;
+        h += '<section class="bg-white rounded-2xl border-2 border-gold/50 shadow-sm p-4 sm:p-5 space-y-3.5">' +
+             '<h2 class="text-lg sm:text-xl font-extrabold text-navy flex items-center gap-2"><span>🍀</span> 2027 개운 팁</h2>' +
+             '<div class="bg-gold-soft/70 rounded-xl p-3.5 border border-gold/40">' +
+               '<div class="text-[11px] sm:text-xs font-bold text-gold-dark">올해 보완하면 좋은 오행</div>' +
+               '<div id="nyLuckEl" class="text-lg sm:text-xl font-extrabold text-navy mt-0.5">' + lk.el + '(' + EL_HANJA[lk.el] + ') <span class="text-[13px] font-bold text-navy/70">— ' + lk.elReason + '</span></div>' +
+             '</div>' +
+             '<div class="grid grid-cols-2 gap-2.5">' +
+               '<div class="rounded-2xl bg-gold-soft/70 border border-gold/40 px-2 py-4 flex flex-col items-center justify-center text-center min-w-0">' +
+                 '<div class="text-[11px] sm:text-sm font-bold text-gold-dark mb-1.5">2027 행운 숫자</div>' +
+                 '<div id="nyLuckNumbers" class="text-[28px] sm:text-4xl font-extrabold text-navy tracking-tight leading-none">' + lk.numbers.join(" · ") + '</div>' +
+                 '<div id="nyLuckNumCaption" class="text-[10px] sm:text-xs text-navy/70 font-semibold mt-2 leading-snug break-keep">' + lk.numCaption + '</div>' +
+               '</div>' +
+               '<div class="rounded-2xl bg-navy-soft/70 border border-navy/15 px-2 py-4 flex flex-col items-center justify-center text-center min-w-0">' +
+                 '<div class="text-[11px] sm:text-sm font-bold text-navy/70 mb-2">2027 행운 색</div>' +
+                 '<span id="nyLuckColorChip" class="inline-block w-10 h-10 rounded-full border-2 border-white ring-2 ring-navy/25 shadow shrink-0" style="background-color:' + lk.color.hex + '" aria-hidden="true"></span>' +
+                 '<div id="nyLuckColorName" class="text-base sm:text-xl font-extrabold text-navy leading-tight mt-2 break-keep">' + lk.color.name + '</div>' +
+                 '<div id="nyLuckColorHex" class="text-[10px] sm:text-xs text-gray-500 font-bold mt-0.5">' + lk.color.hex + '</div>' +
+               '</div>' +
+             '</div>' +
+             '<div class="flex items-center gap-2.5 bg-white rounded-xl border border-gray-200 px-3 py-2">' +
+               '<span id="nyLuckSubChip" class="inline-block w-5 h-5 rounded-full shrink-0 border border-gray-300 ring-2 ring-white shadow-sm" style="background-color:' + lk.subColor.hex + '" aria-hidden="true"></span>' +
+               '<span id="nyLuckSubText" class="text-[11px] sm:text-sm font-bold text-navy leading-snug break-keep">보조 컬러 · ' + lk.subColor.name + ' (' + lk.subEl + ' ' + EL_HANJA[lk.subEl] + ' · ' + lk.el + josa(lk.el, "을", "를") + ' 낳아 주는 기운)</span>' +
+             '</div>' +
+             '<div class="rounded-xl bg-gold-soft/60 border border-gold/40 px-3.5 py-3 flex items-center justify-between gap-3">' +
+               '<div class="shrink-0"><div class="text-[11px] font-bold text-gold-dark">2027 행운 방향</div><div id="nyLuckDir" class="text-lg sm:text-xl font-extrabold text-navy">' + lk.dir + '</div></div>' +
+               '<div class="text-[11px] sm:text-xs text-navy/70 font-semibold text-right leading-snug break-keep">' + lk.el + '(' + EL_HANJA[lk.el] + ')의 기운이 머무는 방위<br>산책길·책상·침대 머리를 이쪽으로</div>' +
+             '</div>' +
+             '<div class="bg-gold-soft/50 rounded-xl px-3.5 py-3 border-l-4 border-gold">' +
+               '<div class="text-[11px] sm:text-xs font-bold text-gold-dark mb-1">2027년 실천 팁</div>' +
+               '<p id="nyLuckTip" class="text-[14px] sm:text-base text-navy leading-relaxed break-keep">' + lk.tip + '</p>' +
+             '</div>' +
+             '<p id="nyDisclaimer" class="text-[11px] sm:text-xs text-gray-600 leading-relaxed break-keep">※ 사주 명리 해석은 재미와 참고용이며, 중요한 결정은 현실의 상황과 전문가의 조언을 함께 살펴주세요.</p>' +
+             '<button id="copyNewYearBtn" type="button" class="w-full py-3.5 px-4 rounded-xl bg-navy hover:bg-navy-light text-white font-bold text-base transition cursor-pointer flex items-center justify-center gap-2">📋 2027 신년 운세 복사하기</button>' +
+             '</section>';
+        return h;
+      }
+
+      function copyText(o) {
+        var L = [];
+        L.push("🐎 2027 신년 운세 — 丁未年 · 붉은 양의 해");
+        L.push("내 사주 일간 " + o.dmLabel + " · 종합 점수 " + o.score + "점 / 100");
+        L.push("올해의 키워드: " + o.keywords.map(function (k) { return "#" + k; }).join(" "));
+        L.push("세운 십신: 천간 丁(정화) = " + o.gS + " / 지지 未(미토) = " + o.gB);
+        L.push("");
+        L.push("[ 총론 ]");
+        L.push(o.summary);
+        if (o.rels.length) {
+          L.push("· 합·충: " + o.rels.map(function (r) { return r.slot + " " + r.label; }).join(", "));
+        } else {
+          L.push("· 합·충: 특별한 충·합 없이 무난한 해");
+        }
+        L.push("· 한 줄 조언: " + o.advice);
+        L.push("");
+        L.push("[ 분야별 신년 운세 ]");
+        o.fields.forEach(function (f) {
+          var dots = "●●●●●".slice(0, f.stars) + "○○○○○".slice(0, 5 - f.stars);
+          L.push(f.icon + " " + f.title + " " + dots);
+          f.lines.forEach(function (l) { L.push("   " + l); });
+        });
+        L.push("");
+        L.push("[ 상·하반기 흐름 ]");
+        o.halves.forEach(function (hf) { L.push("· " + hf.title + ": " + hf.text); });
+        L.push("");
+        L.push("[ 월별 흐름 ]");
+        o.months.forEach(function (mo) {
+          var nm = mo.rating === "吉" ? "길(吉)" : mo.rating === "注意" ? "주의" : "평(平)";
+          L.push(mo.m + "월 " + mo.pillar + " " + nm + " — " + mo.point);
+        });
+        L.push("");
+        L.push("[ 2027 개운 팁 ]");
+        L.push("· 보완 오행: " + o.luck.el + "(" + EL_HANJA[o.luck.el] + ") — " + o.luck.elReason);
+        L.push("· 행운 숫자: " + o.luck.numbers.join(" · ") + " (" + o.luck.numCaption + ")");
+        L.push("· 행운 색: " + o.luck.color.name + " " + o.luck.color.hex + " / 보조 컬러 " + o.luck.subColor.name);
+        L.push("· 행운 방향: " + o.luck.dir);
+        L.push("· 실천 팁: " + o.luck.tip);
+        L.push("");
+        L.push("사주 세운은 입춘(2027년 2월 4일경)부터 2027 丁未년으로 바뀝니다.");
+        L.push("※ 사주 명리 해석은 재미와 참고용이며, 중요한 결정은 현실의 상황과 전문가의 조언을 함께 살펴주세요.");
+        return L.join("\n");
+      }
+
+      return { compute: compute, buildHTML: buildHTML, copyText: copyText, RC: RC };
+    })();
+
+    var newYearResult = null;
+
+    function renderNewYearTab() {
+      var host = document.getElementById("newYearContent");
+      var basisEl = document.getElementById("nyBasisLabel");
+      if (!host) return;
+      var res = resolveSajuBirth();
+      if (!res.ok) {
+        if (basisEl) basisEl.textContent = "2027 신년 운세";
+        host.innerHTML = '<div class="bg-white rounded-2xl border-2 border-dashed border-navy/25 p-6 text-center text-base text-navy font-medium leading-relaxed">' + escapeLifeHtml(res.msg) + '</div>';
+        newYearResult = null;
+        return;
+      }
+      var birthKey = (userInfo.calendar || "solar") + "|" + userInfo.birthDate + "|" + (userInfo.leap ? "L" : "S") + "|" + (userInfo.birthTime || "unknown") + "|" + (userInfo.gender || "none");
+      var out = NEWYEAR.compute(birthKey, res);
+      newYearResult = out;
+      if (basisEl) basisEl.textContent = (res.isLunar ? "음력 " : "양력 ") + userInfo.birthDate + " · " + (res.hourIdx === null ? "시진 모름" : HOUR_NAMES[res.hourIdx]);
+      host.innerHTML = NEWYEAR.buildHTML(out);
+      var copyBtn = document.getElementById("copyNewYearBtn");
+      if (copyBtn) copyBtn.addEventListener("click", function () {
+        if (newYearResult) copyTextToClipboard(NEWYEAR.copyText(newYearResult));
+      });
+    }
+
+    var goToNewYearBtn = document.getElementById("goToNewYearBtn");
+    if (goToNewYearBtn) {
+      goToNewYearBtn.addEventListener("click", function () {
+        switchTab("newyear");
+        var panel = document.getElementById("tab-newyear");
+        if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
 
     // =========================================================================
     // 10. INITIALIZATION
